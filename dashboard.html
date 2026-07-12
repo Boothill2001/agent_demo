@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TeenCare AI — HITL Review Dashboard</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f8fafc; color: #1e293b; }
+
+.header { background: linear-gradient(135deg, #1a0533, #7c3aed); color: white; padding: 20px 32px; }
+.header h1 { font-size: 20px; font-weight: 700; }
+.header p { font-size: 13px; opacity: 0.8; margin-top: 4px; }
+
+.container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+
+.metrics-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 24px; }
+.metric-card { background: white; border-radius: 8px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); text-align: center; }
+.metric-value { font-size: 24px; font-weight: 800; color: #7c3aed; }
+.metric-label { font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px; }
+
+.tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+.tab { padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600;
+       background: white; border: 1px solid #e2e8f0; }
+.tab.active { background: #7c3aed; color: white; border-color: #7c3aed; }
+
+.queue-item { background: white; border-radius: 8px; padding: 20px; margin-bottom: 12px;
+              box-shadow: 0 1px 3px rgba(0,0,0,0.1); border-left: 4px solid #7c3aed; }
+.queue-item.high { border-left-color: #ef4444; }
+.queue-item.medium { border-left-color: #f59e0b; }
+
+.item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.item-title { font-weight: 700; font-size: 14px; }
+.badge { font-size: 10px; padding: 3px 8px; border-radius: 4px; font-weight: 700; text-transform: uppercase; }
+.badge-high { background: #fef2f2; color: #dc2626; }
+.badge-medium { background: #fffbeb; color: #d97706; }
+.badge-low { background: #f0fdf4; color: #16a34a; }
+
+.item-message { font-size: 13px; color: #475569; margin-bottom: 12px; padding: 10px; background: #f8fafc; border-radius: 4px; }
+.item-ai-response { font-size: 13px; margin-bottom: 12px; padding: 10px; background: #faf5ff; border-radius: 4px; border: 1px solid #e9d5ff; }
+.item-ai-response .label { font-size: 11px; font-weight: 700; color: #7c3aed; margin-bottom: 4px; }
+.item-reasoning { font-size: 12px; color: #64748b; font-style: italic; margin-bottom: 12px; }
+
+.actions { display: flex; gap: 8px; align-items: center; }
+.btn { padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; }
+.btn-approve { background: #16a34a; color: white; }
+.btn-approve:hover { background: #15803d; }
+.btn-reject { background: #dc2626; color: white; }
+.btn-reject:hover { background: #b91c1c; }
+.btn-seed { background: #7c3aed; color: white; }
+.btn-seed:hover { background: #6d28d9; }
+
+.reject-input { flex: 1; padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px; }
+
+.empty-state { text-align: center; padding: 48px; color: #94a3b8; }
+.empty-state h3 { margin-bottom: 8px; }
+
+.ticket-list { margin-top: 16px; }
+.ticket-row { display: grid; grid-template-columns: 50px 80px 1fr 100px 100px 120px; gap: 8px; padding: 10px 12px;
+              font-size: 12px; align-items: center; border-bottom: 1px solid #f1f5f9; }
+.ticket-row:hover { background: #f8fafc; }
+.ticket-header { font-weight: 700; color: #64748b; background: #f1f5f9; border-radius: 4px; }
+
+.status-badge { font-size: 10px; padding: 2px 6px; border-radius: 3px; font-weight: 600; }
+.status-auto_resolved { background: #dcfce7; color: #166534; }
+.status-in_review { background: #fef9c3; color: #854d0e; }
+.status-approved { background: #dbeafe; color: #1e40af; }
+.status-rejected { background: #fecaca; color: #991b1b; }
+.status-pending { background: #f3f4f6; color: #4b5563; }
+
+#loading { text-align: center; padding: 32px; color: #94a3b8; }
+</style>
+</head>
+<body>
+<div class="header">
+    <h1>TeenCare AI — HITL Review Dashboard</h1>
+    <p>Review AI-generated responses before they reach parents</p>
+</div>
+
+<div class="container">
+    <div class="metrics-bar" id="metrics">
+        <div class="metric-card"><div class="metric-value" id="m-total">-</div><div class="metric-label">Total Tickets</div></div>
+        <div class="metric-card"><div class="metric-value" id="m-pending">-</div><div class="metric-label">Pending Review</div></div>
+        <div class="metric-card"><div class="metric-value" id="m-approval">-</div><div class="metric-label">Approval Rate</div></div>
+        <div class="metric-card"><div class="metric-value" id="m-tokens">-</div><div class="metric-label">Tokens Used</div></div>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <div class="tabs">
+            <div class="tab active" onclick="showTab('queue')">Review Queue</div>
+            <div class="tab" onclick="showTab('tickets')">All Tickets</div>
+            <div class="tab" onclick="showTab('feedback')">Feedback</div>
+        </div>
+        <button class="btn btn-seed" onclick="seedData()">Seed Sample Tickets</button>
+    </div>
+
+    <div id="tab-queue"></div>
+    <div id="tab-tickets" style="display:none"></div>
+    <div id="tab-feedback" style="display:none"></div>
+</div>
+
+<script>
+const API = '';
+
+async function fetchJSON(url, opts) {
+    const r = await fetch(API + url, opts);
+    return r.json();
+}
+
+async function loadMetrics() {
+    const m = await fetchJSON('/metrics');
+    document.getElementById('m-total').textContent = m.total_tickets || 0;
+    document.getElementById('m-pending').textContent = m.hitl_pending || 0;
+    document.getElementById('m-approval').textContent = (m.hitl_approval_rate || 0) + '%';
+    document.getElementById('m-tokens').textContent = (m.total_tokens_used || 0).toLocaleString();
+}
+
+async function loadQueue() {
+    const items = await fetchJSON('/queue');
+    const el = document.getElementById('tab-queue');
+    if (!items.length) {
+        el.innerHTML = '<div class="empty-state"><h3>No pending items</h3><p>All caught up! Seed sample tickets to see the system in action.</p></div>';
+        return;
+    }
+    el.innerHTML = items.map(item => `
+        <div class="queue-item ${item.risk_level}">
+            <div class="item-header">
+                <span class="item-title">${item.subject}</span>
+                <span class="badge badge-${item.risk_level}">${item.risk_level} risk · ${item.category}</span>
+            </div>
+            <div class="item-message"><strong>Parent message:</strong> ${item.message}</div>
+            <div class="item-ai-response">
+                <div class="label">AI Draft Response:</div>
+                ${item.ai_response}
+            </div>
+            <div class="item-reasoning">AI reasoning: ${item.ai_reasoning}</div>
+            <div class="actions">
+                <button class="btn btn-approve" onclick="approveItem(${item.id})">Approve</button>
+                <input class="reject-input" id="reason-${item.id}" placeholder="Rejection reason...">
+                <button class="btn btn-reject" onclick="rejectItem(${item.id})">Reject</button>
+            </div>
+        </div>
+    `).join('');
+}
+
+async function loadTickets() {
+    const tickets = await fetchJSON('/tickets');
+    const el = document.getElementById('tab-tickets');
+    el.innerHTML = `
+        <div class="ticket-row ticket-header">
+            <span>ID</span><span>Status</span><span>Subject</span><span>Category</span><span>Risk</span><span>Parent</span>
+        </div>
+        ${tickets.map(t => `
+            <div class="ticket-row">
+                <span>#${t.id}</span>
+                <span><span class="status-badge status-${t.status}">${t.status}</span></span>
+                <span>${t.subject}</span>
+                <span>${t.category || '-'}</span>
+                <span>${t.risk_level || '-'}</span>
+                <span>${t.parent_id}</span>
+            </div>
+        `).join('')}
+    `;
+}
+
+async function loadFeedback() {
+    const fb = await fetchJSON('/feedback/summary');
+    const el = document.getElementById('tab-feedback');
+    if (!fb.total_rejections) {
+        el.innerHTML = '<div class="empty-state"><h3>No feedback yet</h3><p>Reject some AI responses to see feedback patterns here.</p></div>';
+        return;
+    }
+    el.innerHTML = `
+        <div class="queue-item">
+            <h3>Rejection Patterns (${fb.total_rejections} total)</h3>
+            <p style="margin:8px 0;font-size:13px"><strong>By category:</strong> ${JSON.stringify(fb.by_category)}</p>
+            <h4 style="margin-top:12px">Recent reasons:</h4>
+            <ul style="padding-left:20px;margin-top:8px">${fb.recent_reasons.map(r => `<li style="font-size:13px;margin:4px 0">${r}</li>`).join('')}</ul>
+        </div>
+    `;
+}
+
+async function approveItem(id) {
+    await fetchJSON(`/queue/${id}/approve`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}' });
+    refresh();
+}
+
+async function rejectItem(id) {
+    const reason = document.getElementById(`reason-${id}`).value;
+    if (!reason) { alert('Please enter a rejection reason'); return; }
+    await fetchJSON(`/queue/${id}/reject`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({reason}) });
+    refresh();
+}
+
+async function seedData() {
+    document.querySelector('.btn-seed').textContent = 'Processing...';
+    document.querySelector('.btn-seed').disabled = true;
+    await fetchJSON('/seed', { method: 'POST' });
+    document.querySelector('.btn-seed').textContent = 'Done!';
+    setTimeout(() => { document.querySelector('.btn-seed').textContent = 'Seed Sample Tickets'; document.querySelector('.btn-seed').disabled = false; }, 2000);
+    refresh();
+}
+
+function showTab(name) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    event.target.classList.add('active');
+    document.getElementById('tab-queue').style.display = name === 'queue' ? '' : 'none';
+    document.getElementById('tab-tickets').style.display = name === 'tickets' ? '' : 'none';
+    document.getElementById('tab-feedback').style.display = name === 'feedback' ? '' : 'none';
+    if (name === 'tickets') loadTickets();
+    if (name === 'feedback') loadFeedback();
+}
+
+function refresh() { loadMetrics(); loadQueue(); }
+refresh();
+</script>
+</body>
+</html>
