@@ -6,7 +6,15 @@ INTERVIEW NOTE:
 """
 
 import os
+from pathlib import Path
 from openai import OpenAI
+
+env_path = Path(__file__).parent / ".env"
+if env_path.exists():
+    for line in env_path.read_text().strip().splitlines():
+        if "=" in line and not line.startswith("#"):
+            k, v = line.split("=", 1)
+            os.environ.setdefault(k.strip(), v.strip())
 
 DEEPSEEK_API_KEY = os.getenv("DEEPSEEK_API_KEY", "your-deepseek-api-key-here")
 DEEPSEEK_BASE_URL = "https://api.deepseek.com"

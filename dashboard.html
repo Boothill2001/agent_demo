@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TeenCare AI — HITL Review Dashboard</title>
+<title>TeenCare AI — Full Demo Dashboard</title>
 <style>
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f8fafc; color: #1e293b; }
@@ -12,69 +12,112 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
 .header h1 { font-size: 20px; font-weight: 700; }
 .header p { font-size: 13px; opacity: 0.8; margin-top: 4px; }
 
-.container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+.container { max-width: 1300px; margin: 0 auto; padding: 24px; }
 
-.metrics-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 24px; }
-.metric-card { background: white; border-radius: 8px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); text-align: center; }
-.metric-value { font-size: 24px; font-weight: 800; color: #7c3aed; }
-.metric-label { font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px; }
+/* Metrics */
+.metrics-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.metric-card { background: white; border-radius: 8px; padding: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); text-align: center; }
+.metric-value { font-size: 22px; font-weight: 800; color: #7c3aed; }
+.metric-label { font-size: 10px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 3px; }
 
-.tabs { display: flex; gap: 8px; margin-bottom: 16px; }
-.tab { padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600;
-       background: white; border: 1px solid #e2e8f0; }
+/* Tabs */
+.tabs { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+.tab { padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600;
+       background: white; border: 1px solid #e2e8f0; white-space: nowrap; }
 .tab.active { background: #7c3aed; color: white; border-color: #7c3aed; }
+.tab.demo { border-color: #f59e0b; color: #92400e; background: #fffbeb; }
+.tab.demo.active { background: #f59e0b; color: white; border-color: #f59e0b; }
 
-.queue-item { background: white; border-radius: 8px; padding: 20px; margin-bottom: 12px;
-              box-shadow: 0 1px 3px rgba(0,0,0,0.1); border-left: 4px solid #7c3aed; }
-.queue-item.high { border-left-color: #ef4444; }
-.queue-item.medium { border-left-color: #f59e0b; }
+/* Cards */
+.card { background: white; border-radius: 8px; padding: 20px; margin-bottom: 12px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1); border-left: 4px solid #7c3aed; }
+.card.high { border-left-color: #ef4444; }
+.card.medium { border-left-color: #f59e0b; }
 
-.item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-.item-title { font-weight: 700; font-size: 14px; }
+.card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.card-title { font-weight: 700; font-size: 14px; }
 .badge { font-size: 10px; padding: 3px 8px; border-radius: 4px; font-weight: 700; text-transform: uppercase; }
 .badge-high { background: #fef2f2; color: #dc2626; }
 .badge-medium { background: #fffbeb; color: #d97706; }
 .badge-low { background: #f0fdf4; color: #16a34a; }
 
-.item-message { font-size: 13px; color: #475569; margin-bottom: 12px; padding: 10px; background: #f8fafc; border-radius: 4px; }
-.item-ai-response { font-size: 13px; margin-bottom: 12px; padding: 10px; background: #faf5ff; border-radius: 4px; border: 1px solid #e9d5ff; }
-.item-ai-response .label { font-size: 11px; font-weight: 700; color: #7c3aed; margin-bottom: 4px; }
-.item-reasoning { font-size: 12px; color: #64748b; font-style: italic; margin-bottom: 12px; }
+.msg-box { font-size: 13px; color: #475569; margin-bottom: 10px; padding: 10px; background: #f8fafc; border-radius: 4px; }
+.ai-box { font-size: 13px; margin-bottom: 10px; padding: 10px; background: #faf5ff; border-radius: 4px; border: 1px solid #e9d5ff; }
+.ai-box .label { font-size: 11px; font-weight: 700; color: #7c3aed; margin-bottom: 4px; }
+.reasoning { font-size: 12px; color: #64748b; font-style: italic; margin-bottom: 10px; }
 
 .actions { display: flex; gap: 8px; align-items: center; }
-.btn { padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; }
-.btn-approve { background: #16a34a; color: white; }
-.btn-approve:hover { background: #15803d; }
-.btn-reject { background: #dc2626; color: white; }
-.btn-reject:hover { background: #b91c1c; }
-.btn-seed { background: #7c3aed; color: white; }
-.btn-seed:hover { background: #6d28d9; }
+.btn { padding: 8px 16px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: all .15s; }
+.btn:hover { filter: brightness(0.9); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-purple { background: #7c3aed; color: white; }
+.btn-green { background: #16a34a; color: white; }
+.btn-red { background: #dc2626; color: white; }
+.btn-amber { background: #f59e0b; color: white; }
+.btn-sm { padding: 6px 12px; font-size: 11px; }
 
-.reject-input { flex: 1; padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px; }
+input[type=text], textarea, select { padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 6px; font-size: 13px; font-family: inherit; }
+textarea { resize: vertical; }
+select { background: white; }
 
 .empty-state { text-align: center; padding: 48px; color: #94a3b8; }
 .empty-state h3 { margin-bottom: 8px; }
 
-.ticket-list { margin-top: 16px; }
-.ticket-row { display: grid; grid-template-columns: 50px 80px 1fr 100px 100px 120px; gap: 8px; padding: 10px 12px;
-              font-size: 12px; align-items: center; border-bottom: 1px solid #f1f5f9; }
-.ticket-row:hover { background: #f8fafc; }
-.ticket-header { font-weight: 700; color: #64748b; background: #f1f5f9; border-radius: 4px; }
-
-.status-badge { font-size: 10px; padding: 2px 6px; border-radius: 3px; font-weight: 600; }
+/* Ticket table */
+.tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+.tbl th { text-align: left; padding: 8px 10px; background: #f1f5f9; color: #64748b; font-weight: 700; font-size: 11px; text-transform: uppercase; }
+.tbl td { padding: 8px 10px; border-bottom: 1px solid #f1f5f9; }
+.tbl tr:hover td { background: #faf5ff; }
+.status-badge { font-size: 10px; padding: 2px 6px; border-radius: 3px; font-weight: 600; display: inline-block; }
 .status-auto_resolved { background: #dcfce7; color: #166534; }
 .status-in_review { background: #fef9c3; color: #854d0e; }
 .status-approved { background: #dbeafe; color: #1e40af; }
 .status-rejected { background: #fecaca; color: #991b1b; }
 .status-pending { background: #f3f4f6; color: #4b5563; }
 
-#loading { text-align: center; padding: 32px; color: #94a3b8; }
+/* Pipeline trace */
+.node { background: white; border-radius: 8px; margin-bottom: 2px; box-shadow: 0 1px 3px rgba(0,0,0,.08); overflow: hidden; }
+.node-header { padding: 12px 16px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 13px; }
+.node-header:hover { background: #faf5ff; }
+.node-body { padding: 0 16px 16px; display: none; }
+.node.open .node-body { display: block; }
+.node-classify .node-header { border-left: 4px solid #3b82f6; }
+.node-enrich .node-header { border-left: 4px solid #f59e0b; }
+.node-draft .node-header { border-left: 4px solid #8b5cf6; }
+.node-route .node-header { border-left: 4px solid #ef4444; }
+.node-execute .node-header { border-left: 4px solid #16a34a; }
+
+.data-block { background: #1e293b; color: #e2e8f0; border-radius: 6px; padding: 12px; font-family: 'Consolas','Monaco',monospace;
+              font-size: 11px; margin: 8px 0; overflow-x: auto; white-space: pre-wrap; word-break: break-word; max-height: 300px; overflow-y: auto; }
+.data-label { font-size: 11px; font-weight: 700; color: #7c3aed; margin: 10px 0 4px; text-transform: uppercase; letter-spacing: .5px; }
+.tag-latency { font-size: 10px; background: #dbeafe; color: #1e40af; padding: 2px 6px; border-radius: 3px; font-weight: 600; }
+.tag-tokens { font-size: 10px; background: #fef3c7; color: #92400e; padding: 2px 6px; border-radius: 3px; font-weight: 600; }
+
+/* Arrow connector */
+.arrow-down { text-align: center; font-size: 20px; color: #7c3aed; margin: 4px 0; }
+
+/* RAG similarity bars */
+.sim-bar { height: 8px; border-radius: 4px; background: #e2e8f0; margin: 4px 0; }
+.sim-fill { height: 100%; border-radius: 4px; }
+
+/* FC messages */
+.fc-msg { padding: 10px 14px; border-radius: 8px; margin: 6px 0; font-size: 13px; }
+.fc-user { background: #eff6ff; border: 1px solid #bfdbfe; }
+.fc-assistant { background: #faf5ff; border: 1px solid #e9d5ff; }
+.fc-tool { background: #f0fdf4; border: 1px solid #bbf7d0; font-family: monospace; font-size: 11px; }
+.fc-role { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 4px; }
+
+.loading-spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid #e2e8f0; border-top-color: #7c3aed;
+                   border-radius: 50%; animation: spin .6s linear infinite; vertical-align: middle; margin-right: 6px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.section-title { font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 1px; margin: 16px 0 8px; }
 </style>
 </head>
 <body>
 <div class="header">
-    <h1>TeenCare AI — HITL Review Dashboard</h1>
-    <p>Review AI-generated responses before they reach parents</p>
+    <h1>TeenCare AI — Full Demo Dashboard</h1>
+    <p>HITL Review + Pipeline Debug Trace + Function Calling + RAG + Error Handling</p>
 </div>
 
 <div class="container">
@@ -85,28 +128,48 @@ body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; b
         <div class="metric-card"><div class="metric-value" id="m-tokens">-</div><div class="metric-label">Tokens Used</div></div>
     </div>
 
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
-        <div class="tabs">
-            <div class="tab active" onclick="showTab('queue')">Review Queue</div>
-            <div class="tab" onclick="showTab('tickets')">All Tickets</div>
-            <div class="tab" onclick="showTab('feedback')">Feedback</div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:8px;">
+        <div class="tabs" id="tab-bar">
+            <div class="tab active" data-tab="queue">Review Queue</div>
+            <div class="tab" data-tab="tickets">All Tickets</div>
+            <div class="tab" data-tab="feedback">Feedback</div>
+            <div class="tab demo" data-tab="trace">Pipeline Trace</div>
+            <div class="tab demo" data-tab="fc">Function Calling</div>
+            <div class="tab demo" data-tab="rag">RAG Pipeline</div>
         </div>
-        <button class="btn btn-seed" onclick="seedData()">Seed Sample Tickets</button>
+        <button class="btn btn-purple" onclick="seedData()" id="seed-btn">Seed Sample Tickets</button>
     </div>
 
     <div id="tab-queue"></div>
-    <div id="tab-tickets" style="display:none"></div>
-    <div id="tab-feedback" style="display:none"></div>
+    <div id="tab-tickets" class="tab-panel" style="display:none"></div>
+    <div id="tab-feedback" class="tab-panel" style="display:none"></div>
+    <div id="tab-trace" class="tab-panel" style="display:none"></div>
+    <div id="tab-fc" class="tab-panel" style="display:none"></div>
+    <div id="tab-rag" class="tab-panel" style="display:none"></div>
 </div>
 
 <script>
 const API = '';
+async function fetchJSON(url, opts) { const r = await fetch(API + url, opts); return r.json(); }
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
 
-async function fetchJSON(url, opts) {
-    const r = await fetch(API + url, opts);
-    return r.json();
-}
+// ═══ TAB SWITCHING ═══
+document.getElementById('tab-bar').addEventListener('click', e => {
+    const tab = e.target.closest('.tab');
+    if (!tab) return;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    const name = tab.dataset.tab;
+    document.querySelectorAll('[id^="tab-"]').forEach(el => { if (el.id !== 'tab-bar') el.style.display = 'none'; });
+    document.getElementById('tab-' + name).style.display = '';
+    if (name === 'tickets') loadTickets();
+    if (name === 'feedback') loadFeedback();
+    if (name === 'trace') initTrace();
+    if (name === 'fc') initFC();
+    if (name === 'rag') initRAG();
+});
 
+// ═══ METRICS ═══
 async function loadMetrics() {
     const m = await fetchJSON('/metrics');
     document.getElementById('m-total').textContent = m.total_tickets || 0;
@@ -115,102 +178,346 @@ async function loadMetrics() {
     document.getElementById('m-tokens').textContent = (m.total_tokens_used || 0).toLocaleString();
 }
 
+// ═══ REVIEW QUEUE ═══
 async function loadQueue() {
     const items = await fetchJSON('/queue');
     const el = document.getElementById('tab-queue');
     if (!items.length) {
-        el.innerHTML = '<div class="empty-state"><h3>No pending items</h3><p>All caught up! Seed sample tickets to see the system in action.</p></div>';
+        el.innerHTML = '<div class="empty-state"><h3>No pending items</h3><p>Seed sample tickets or submit via Pipeline Trace tab.</p></div>';
         return;
     }
     el.innerHTML = items.map(item => `
-        <div class="queue-item ${item.risk_level}">
-            <div class="item-header">
-                <span class="item-title">${item.subject}</span>
-                <span class="badge badge-${item.risk_level}">${item.risk_level} risk · ${item.category}</span>
+        <div class="card ${item.risk_level}">
+            <div class="card-header">
+                <span class="card-title">${esc(item.subject)}</span>
+                <span class="badge badge-${item.risk_level}">${item.risk_level} risk &middot; ${item.category}</span>
             </div>
-            <div class="item-message"><strong>Parent message:</strong> ${item.message}</div>
-            <div class="item-ai-response">
-                <div class="label">AI Draft Response:</div>
-                ${item.ai_response}
-            </div>
-            <div class="item-reasoning">AI reasoning: ${item.ai_reasoning}</div>
+            <div class="msg-box"><strong>Parent message:</strong> ${esc(item.message)}</div>
+            <div class="ai-box"><div class="label">AI Draft Response:</div>${esc(item.ai_response)}</div>
+            <div class="reasoning">AI reasoning: ${esc(item.ai_reasoning)}</div>
             <div class="actions">
-                <button class="btn btn-approve" onclick="approveItem(${item.id})">Approve</button>
-                <input class="reject-input" id="reason-${item.id}" placeholder="Rejection reason...">
-                <button class="btn btn-reject" onclick="rejectItem(${item.id})">Reject</button>
+                <button class="btn btn-green" onclick="approveItem(${item.id})">Approve</button>
+                <input type="text" style="flex:1" id="reason-${item.id}" placeholder="Rejection reason...">
+                <button class="btn btn-red" onclick="rejectItem(${item.id})">Reject</button>
             </div>
         </div>
     `).join('');
 }
 
-async function loadTickets() {
-    const tickets = await fetchJSON('/tickets');
-    const el = document.getElementById('tab-tickets');
-    el.innerHTML = `
-        <div class="ticket-row ticket-header">
-            <span>ID</span><span>Status</span><span>Subject</span><span>Category</span><span>Risk</span><span>Parent</span>
-        </div>
-        ${tickets.map(t => `
-            <div class="ticket-row">
-                <span>#${t.id}</span>
-                <span><span class="status-badge status-${t.status}">${t.status}</span></span>
-                <span>${t.subject}</span>
-                <span>${t.category || '-'}</span>
-                <span>${t.risk_level || '-'}</span>
-                <span>${t.parent_id}</span>
-            </div>
-        `).join('')}
-    `;
-}
-
-async function loadFeedback() {
-    const fb = await fetchJSON('/feedback/summary');
-    const el = document.getElementById('tab-feedback');
-    if (!fb.total_rejections) {
-        el.innerHTML = '<div class="empty-state"><h3>No feedback yet</h3><p>Reject some AI responses to see feedback patterns here.</p></div>';
-        return;
-    }
-    el.innerHTML = `
-        <div class="queue-item">
-            <h3>Rejection Patterns (${fb.total_rejections} total)</h3>
-            <p style="margin:8px 0;font-size:13px"><strong>By category:</strong> ${JSON.stringify(fb.by_category)}</p>
-            <h4 style="margin-top:12px">Recent reasons:</h4>
-            <ul style="padding-left:20px;margin-top:8px">${fb.recent_reasons.map(r => `<li style="font-size:13px;margin:4px 0">${r}</li>`).join('')}</ul>
-        </div>
-    `;
-}
-
-async function approveItem(id) {
-    await fetchJSON(`/queue/${id}/approve`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}' });
-    refresh();
-}
-
+async function approveItem(id) { await fetchJSON(`/queue/${id}/approve`, {method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}); refresh(); }
 async function rejectItem(id) {
     const reason = document.getElementById(`reason-${id}`).value;
     if (!reason) { alert('Please enter a rejection reason'); return; }
-    await fetchJSON(`/queue/${id}/reject`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({reason}) });
-    refresh();
+    await fetchJSON(`/queue/${id}/reject`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({reason})}); refresh();
 }
 
+// ═══ ALL TICKETS ═══
+async function loadTickets() {
+    const tickets = await fetchJSON('/tickets');
+    const el = document.getElementById('tab-tickets');
+    if (!tickets.length) { el.innerHTML = '<div class="empty-state"><h3>No tickets yet</h3></div>'; return; }
+    el.innerHTML = `<table class="tbl"><tr><th>ID</th><th>Status</th><th>Subject</th><th>Category</th><th>Risk</th><th>Parent</th><th>Trace</th></tr>
+        ${tickets.map(t => `<tr>
+            <td>#${t.id}</td>
+            <td><span class="status-badge status-${t.status}">${t.status}</span></td>
+            <td>${esc(t.subject)}</td><td>${t.category||'-'}</td><td>${t.risk_level||'-'}</td><td>${t.parent_id}</td>
+            <td><button class="btn btn-purple btn-sm" onclick="viewTrace(${t.id})">View</button></td>
+        </tr>`).join('')}</table>`;
+}
+async function viewTrace(ticketId) {
+    const data = await fetchJSON(`/tickets/${ticketId}`);
+    if (!data.trace || !data.trace.length) { alert('No trace data for this ticket'); return; }
+    document.querySelector('[data-tab="trace"]').click();
+    const el = document.getElementById('tab-trace');
+    el.innerHTML = '<h3 style="margin-bottom:12px">Decision Trace for Ticket #' + ticketId + '</h3>' +
+        data.trace.map(t => `<div class="node open node-${t.node}">
+            <div class="node-header">${t.node.toUpperCase()} <span class="tag-latency">${Math.round(t.latency_ms)}ms</span></div>
+            <div class="node-body">
+                <div class="data-label">Input</div><div class="data-block">${esc(t.input_data)}</div>
+                <div class="data-label">Output</div><div class="data-block">${esc(t.output_data)}</div>
+            </div>
+        </div><div class="arrow-down">&darr;</div>`).join('');
+}
+
+// ═══ FEEDBACK ═══
+async function loadFeedback() {
+    const fb = await fetchJSON('/feedback/summary');
+    const el = document.getElementById('tab-feedback');
+    if (!fb.total_rejections) { el.innerHTML = '<div class="empty-state"><h3>No feedback yet</h3><p>Reject some AI responses to see patterns.</p></div>'; return; }
+    el.innerHTML = `<div class="card">
+        <h3>Rejection Patterns (${fb.total_rejections} total)</h3>
+        <p style="margin:8px 0;font-size:13px"><strong>By category:</strong> ${JSON.stringify(fb.by_category)}</p>
+        <h4 style="margin-top:12px">Recent reasons:</h4>
+        <ul style="padding-left:20px;margin-top:8px">${fb.recent_reasons.map(r=>`<li style="font-size:13px;margin:4px 0">${esc(r)}</li>`).join('')}</ul>
+    </div>
+    <button class="btn btn-amber" style="margin-top:8px" onclick="runFeedbackImprove()">AI: Suggest Prompt Improvements</button>
+    <div id="feedback-improve"></div>`;
+}
+async function runFeedbackImprove() {
+    document.getElementById('feedback-improve').innerHTML = '<p style="margin-top:12px"><span class="loading-spinner"></span> AI analyzing rejections...</p>';
+    const result = await fetchJSON('/feedback/improve', {method:'POST'});
+    document.getElementById('feedback-improve').innerHTML = `<div class="card" style="margin-top:12px;border-left-color:#f59e0b">
+        <h4>AI Prompt Improvement Suggestions</h4>
+        <div class="data-block">${esc(JSON.stringify(result, null, 2))}</div>
+    </div>`;
+}
+
+// ═══ PIPELINE TRACE (Debug) ═══
+let traceInited = false;
+async function initTrace() {
+    if (traceInited) return;
+    traceInited = true;
+    const samples = await fetchJSON('/demo/sample-tickets');
+    const el = document.getElementById('tab-trace');
+    el.innerHTML = `
+        <div class="card" style="border-left-color:#f59e0b">
+            <h3 style="margin-bottom:12px">Pipeline Debug Trace</h3>
+            <p style="font-size:13px;color:#64748b;margin-bottom:12px">Select a ticket or enter custom data. Watch data flow through each node with full LLM prompts and responses.</p>
+            <div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap">
+                <div><label style="font-size:11px;font-weight:700;color:#64748b">Sample Ticket</label><br>
+                    <select id="trace-select" style="width:300px" onchange="fillTraceForm()">
+                        <option value="">-- Custom --</option>
+                        ${samples.map((s,i)=>`<option value="${i}">[${s.parent_id}] ${s.subject}</option>`).join('')}
+                    </select></div>
+                <div><label style="font-size:11px;font-weight:700;color:#64748b">Parent ID</label><br><input type="text" id="trace-pid" style="width:80px" value="P003"></div>
+                <div style="flex:1"><label style="font-size:11px;font-weight:700;color:#64748b">Subject</label><br><input type="text" id="trace-subj" style="width:100%" value="URGENT - Safety concern"></div>
+                <button class="btn btn-amber" onclick="runTrace()" id="trace-btn">Run Pipeline</button>
+            </div>
+            <div style="margin-top:8px"><label style="font-size:11px;font-weight:700;color:#64748b">Message</label><br>
+                <textarea id="trace-msg" style="width:100%;height:60px">My child saw inappropriate content on your platform.</textarea></div>
+        </div>
+        <div id="trace-result"></div>`;
+    window._traceSamples = samples;
+}
+function fillTraceForm() {
+    const idx = document.getElementById('trace-select').value;
+    if (idx === '') return;
+    const s = window._traceSamples[idx];
+    document.getElementById('trace-pid').value = s.parent_id;
+    document.getElementById('trace-subj').value = s.subject;
+    document.getElementById('trace-msg').value = s.message;
+}
+async function runTrace() {
+    const btn = document.getElementById('trace-btn');
+    btn.disabled = true; btn.innerHTML = '<span class="loading-spinner"></span>Processing...';
+    const body = { parent_id: document.getElementById('trace-pid').value, subject: document.getElementById('trace-subj').value, message: document.getElementById('trace-msg').value };
+    const data = await fetchJSON('/demo/trace', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    btn.disabled = false; btn.textContent = 'Run Pipeline';
+    renderTrace(data);
+}
+function renderTrace(data) {
+    const el = document.getElementById('trace-result');
+    const s = data.summary;
+    const nodeColors = {classify:'#3b82f6',enrich:'#f59e0b',draft:'#8b5cf6',route:'#ef4444',execute:'#16a34a'};
+    let html = `<div class="card" style="border-left-color:#16a34a;margin-top:12px">
+        <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:13px">
+            <div><strong>Category:</strong> ${s.category}</div>
+            <div><strong>Risk:</strong> <span class="badge badge-${s.risk_level}">${s.risk_level}</span></div>
+            <div><strong>Route:</strong> ${s.route === 'hitl_queue' ? '<span style="color:#dc2626;font-weight:700">HITL QUEUE</span>' : '<span style="color:#16a34a;font-weight:700">AUTO-SEND</span>'}</div>
+            <div><strong>Total:</strong> <span class="tag-latency">${s.total_latency_ms}ms</span> <span class="tag-tokens">${s.total_tokens} tokens</span></div>
+        </div></div>`;
+
+    data.steps.forEach((step, i) => {
+        const color = nodeColors[step.node] || '#7c3aed';
+        html += `<div class="arrow-down">&darr;</div>`;
+        html += `<div class="node open" style="border-left:4px solid ${color}">
+            <div class="node-header" onclick="this.parentElement.classList.toggle('open')">
+                <span>${esc(step.title)}</span>
+                <span>${step.latency_ms ? `<span class="tag-latency">${step.latency_ms}ms</span>` : ''}${step.tokens_used ? ` <span class="tag-tokens">${step.tokens_used} tok</span>` : ''}</span>
+            </div>
+            <div class="node-body">`;
+
+        if (step.input) {
+            html += `<div class="data-label">Input</div><div class="data-block">${esc(JSON.stringify(step.input, null, 2))}</div>`;
+        }
+        if (step.prompt_sent) {
+            html += `<div class="data-label">Prompt Sent to LLM</div><div class="data-block" style="border-left:3px solid ${color}">${esc(step.prompt_sent)}</div>`;
+        }
+        if (step.llm_raw_response) {
+            html += `<div class="data-label">LLM Raw Response</div><div class="data-block" style="background:#0f172a;color:#4ade80">${esc(step.llm_raw_response)}</div>`;
+        }
+        if (step.parsed_output) {
+            html += `<div class="data-label">Parsed Output</div><div class="data-block">${esc(JSON.stringify(step.parsed_output, null, 2))}</div>`;
+        }
+        if (step.tool_calls) {
+            html += `<div class="data-label">Tool Calls (${step.tool_calls.length})</div>`;
+            step.tool_calls.forEach(tc => {
+                html += `<div style="margin:6px 0;padding:8px 12px;background:#fffbeb;border-radius:6px;border:1px solid #fde68a;font-size:12px">
+                    <strong style="color:#92400e">${tc.function}(</strong>${esc(JSON.stringify(tc.params))}<strong style="color:#92400e">)</strong>
+                    <div class="data-block" style="margin-top:6px;font-size:11px">${esc(JSON.stringify(tc.result, null, 2))}</div></div>`;
+            });
+        }
+        if (step.logic) {
+            html += `<div class="data-label">Decision Logic</div><div class="data-block" style="border-left:3px solid #ef4444">${esc(step.logic)}</div>`;
+        }
+        if (step.reasons) {
+            html += `<div class="data-label">Reasons</div><ul style="padding-left:20px;font-size:12px">${step.reasons.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>`;
+        }
+        if (step.response) {
+            html += `<div class="data-label">Final Response</div><div class="ai-box">${esc(step.response)}</div>`;
+        }
+        html += `</div></div>`;
+    });
+    el.innerHTML = html;
+}
+
+// ═══ FUNCTION CALLING ═══
+let fcInited = false;
+async function initFC() {
+    if (fcInited) return;
+    fcInited = true;
+    const samples = await fetchJSON('/demo/sample-tickets');
+    const el = document.getElementById('tab-fc');
+    el.innerHTML = `
+        <div class="card" style="border-left-color:#f59e0b">
+            <h3 style="margin-bottom:12px">Real Function Calling Demo</h3>
+            <p style="font-size:13px;color:#64748b;margin-bottom:12px">LLM receives tool definitions and <strong>decides which tools to call</strong>. Different tickets = different tool selections. This is what makes it an "agent".</p>
+            <div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap">
+                <div><label style="font-size:11px;font-weight:700;color:#64748b">Sample</label><br>
+                    <select id="fc-select" style="width:300px" onchange="fillFCForm()">
+                        ${samples.map((s,i)=>`<option value="${i}">[${s.parent_id}] ${s.subject}</option>`).join('')}
+                    </select></div>
+                <div><label style="font-size:11px;font-weight:700;color:#64748b">Parent ID</label><br><input type="text" id="fc-pid" style="width:80px" value="${samples[0].parent_id}"></div>
+                <button class="btn btn-amber" onclick="runFC()" id="fc-btn">Run Function Calling</button>
+            </div>
+            <div style="margin-top:8px"><label style="font-size:11px;font-weight:700;color:#64748b">Subject</label><br><input type="text" id="fc-subj" style="width:100%" value="${esc(samples[0].subject)}"></div>
+            <div style="margin-top:8px"><label style="font-size:11px;font-weight:700;color:#64748b">Message</label><br><textarea id="fc-msg" style="width:100%;height:60px">${esc(samples[0].message)}</textarea></div>
+        </div>
+        <div id="fc-result"></div>`;
+    window._fcSamples = samples;
+}
+function fillFCForm() {
+    const s = window._fcSamples[document.getElementById('fc-select').value];
+    document.getElementById('fc-pid').value = s.parent_id;
+    document.getElementById('fc-subj').value = s.subject;
+    document.getElementById('fc-msg').value = s.message;
+}
+async function runFC() {
+    const btn = document.getElementById('fc-btn');
+    btn.disabled = true; btn.innerHTML = '<span class="loading-spinner"></span>Calling LLM...';
+    const body = { parent_id: document.getElementById('fc-pid').value, subject: document.getElementById('fc-subj').value, message: document.getElementById('fc-msg').value };
+    const data = await fetchJSON('/demo/function-calling', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    btn.disabled = false; btn.textContent = 'Run Function Calling';
+    renderFC(data);
+}
+function renderFC(data) {
+    const el = document.getElementById('fc-result');
+    let html = `<div class="section-title">Message Exchange (${data.messages.length} steps) &mdash; <span class="tag-latency">${data.total_latency_ms}ms total</span></div>`;
+    data.messages.forEach(m => {
+        const cls = m.role === 'user' ? 'fc-user' : m.role === 'tool' ? 'fc-tool' : 'fc-assistant';
+        html += `<div class="fc-msg ${cls}">
+            <div class="fc-role">${m.role}${m.function ? ' &mdash; ' + m.function : ''}${m.latency_ms ? ` <span class="tag-latency">${m.latency_ms}ms</span>` : ''}</div>
+            <div>${esc(m.content)}</div>`;
+        if (m.tool_calls) {
+            html += `<div style="margin-top:6px">`;
+            m.tool_calls.forEach(tc => {
+                html += `<div style="background:#fffbeb;padding:6px 10px;border-radius:4px;margin:4px 0;font-size:12px;border:1px solid #fde68a">
+                    <strong>${tc.name}</strong>(${esc(JSON.stringify(tc.args))})</div>`;
+            });
+            html += `</div>`;
+        }
+        html += `</div>`;
+    });
+    if (data.tool_calls && data.tool_calls.length) {
+        html += `<div class="section-title">Tool Execution Details</div>`;
+        data.tool_calls.forEach(tc => {
+            html += `<div class="card" style="border-left-color:#f59e0b">
+                <div class="card-title" style="font-size:13px">${tc.function}(${esc(JSON.stringify(tc.arguments))})</div>
+                <div class="data-block">${esc(JSON.stringify(tc.result, null, 2))}</div></div>`;
+        });
+    }
+    html += `<div class="section-title">Final Response</div><div class="ai-box"><div class="label">AI Response (after tool results):</div>${esc(data.final_response)}</div>`;
+    el.innerHTML = html;
+}
+
+// ═══ RAG PIPELINE ═══
+let ragInited = false;
+function initRAG() {
+    if (ragInited) return;
+    ragInited = true;
+    const el = document.getElementById('tab-rag');
+    el.innerHTML = `
+        <div class="card" style="border-left-color:#f59e0b">
+            <h3 style="margin-bottom:12px">RAG Pipeline Demo</h3>
+            <p style="font-size:13px;color:#64748b;margin-bottom:12px">Retrieval-Augmented Generation: embed query &rarr; vector search &rarr; inject top docs into prompt &rarr; LLM answers with context.</p>
+            <div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap">
+                <div style="flex:1"><label style="font-size:11px;font-weight:700;color:#64748b">Question</label><br>
+                    <select id="rag-preset" style="width:100%" onchange="document.getElementById('rag-q').value=this.value">
+                        <option value="How do I cancel my subscription and get a refund?">How do I cancel my subscription and get a refund?</option>
+                        <option value="My child saw inappropriate content, what should I do?">My child saw inappropriate content</option>
+                        <option value="What is included in the Premium plan?">What's in Premium plan?</option>
+                        <option value="The app keeps crashing on Android">App crashing on Android</option>
+                        <option value="How is my child data used for AI training?">Data privacy concern</option>
+                    </select></div>
+                <button class="btn btn-amber" onclick="runRAG()" id="rag-btn">Run RAG Pipeline</button>
+            </div>
+            <div style="margin-top:8px"><input type="text" id="rag-q" style="width:100%" value="How do I cancel my subscription and get a refund?"></div>
+        </div>
+        <div id="rag-result"></div>`;
+}
+async function runRAG() {
+    const btn = document.getElementById('rag-btn');
+    btn.disabled = true; btn.innerHTML = '<span class="loading-spinner"></span>Running RAG...';
+    const q = document.getElementById('rag-q').value;
+    const data = await fetchJSON('/demo/rag', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({query: q})});
+    btn.disabled = false; btn.textContent = 'Run RAG Pipeline';
+    renderRAG(data);
+}
+function renderRAG(data) {
+    const el = document.getElementById('rag-result');
+    let html = '';
+    data.steps.forEach(step => {
+        html += `<div class="arrow-down">&darr;</div>`;
+        html += `<div class="card" style="border-left-color:#8b5cf6">
+            <div class="card-title" style="font-size:13px;margin-bottom:8px">${esc(step.title)}</div>`;
+
+        if (step.step === 'embed_documents') {
+            html += `<p style="font-size:12px;color:#64748b">Embedded <strong>${step.count}</strong> documents into <strong>${step.dimensions}</strong>-dim vectors</p>`;
+            html += `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${step.documents.map(d=>`<span style="background:#f1f5f9;padding:4px 8px;border-radius:4px;font-size:11px">${esc(d.title)} (${d.chars}ch)</span>`).join('')}</div>`;
+        }
+        if (step.step === 'embed_query') {
+            html += `<p style="font-size:12px"><strong>Query:</strong> "${esc(step.query)}"</p>`;
+            html += `<div class="data-block">embedding = [${step.embedding_preview.join(', ')}, ...]</div>`;
+        }
+        if (step.step === 'vector_search') {
+            html += `<div class="section-title">All documents ranked by similarity</div>`;
+            step.all_scores.forEach((s, i) => {
+                const pct = Math.round(s.similarity * 100);
+                const color = i < 3 ? '#16a34a' : '#94a3b8';
+                const bg = i < 3 ? '#dcfce7' : '#f1f5f9';
+                html += `<div style="margin:6px 0;display:flex;align-items:center;gap:8px">
+                    <span style="font-size:11px;width:20px;color:${color};font-weight:700">#${s.rank}</span>
+                    <div style="flex:1">
+                        <div style="font-size:12px;font-weight:600">${esc(s.title)}</div>
+                        <div class="sim-bar"><div class="sim-fill" style="width:${pct}%;background:${color}"></div></div>
+                    </div>
+                    <span style="font-size:12px;font-weight:700;color:${color}">${s.similarity}</span>
+                    ${i < 3 ? '<span class="badge badge-low" style="font-size:9px">TOP-3</span>' : ''}
+                </div>`;
+            });
+        }
+        if (step.step === 'augment') {
+            html += `<p style="font-size:12px">Injected <strong>${step.num_docs}</strong> docs (<strong>${step.context_length}</strong> chars) into prompt</p>`;
+            html += `<div class="data-block" style="max-height:200px">${esc(step.augmented_prompt)}</div>`;
+        }
+        if (step.step === 'generate') {
+            html += `<div style="margin-bottom:8px"><span class="tag-latency">${step.latency_ms}ms</span> <span class="tag-tokens">${step.tokens} tokens</span></div>`;
+            html += `<div class="ai-box"><div class="label">RAG Answer (grounded in retrieved docs):</div>${esc(step.answer)}</div>`;
+        }
+        html += `</div>`;
+    });
+    el.innerHTML = html;
+}
+
+// ═══ SEED & REFRESH ═══
 async function seedData() {
-    document.querySelector('.btn-seed').textContent = 'Processing...';
-    document.querySelector('.btn-seed').disabled = true;
-    await fetchJSON('/seed', { method: 'POST' });
-    document.querySelector('.btn-seed').textContent = 'Done!';
-    setTimeout(() => { document.querySelector('.btn-seed').textContent = 'Seed Sample Tickets'; document.querySelector('.btn-seed').disabled = false; }, 2000);
+    const btn = document.getElementById('seed-btn');
+    btn.disabled = true; btn.innerHTML = '<span class="loading-spinner"></span>Processing 10 tickets...';
+    await fetchJSON('/seed', {method:'POST'});
+    btn.disabled = false; btn.textContent = 'Done!';
+    setTimeout(() => btn.textContent = 'Seed Sample Tickets', 2000);
     refresh();
 }
-
-function showTab(name) {
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    event.target.classList.add('active');
-    document.getElementById('tab-queue').style.display = name === 'queue' ? '' : 'none';
-    document.getElementById('tab-tickets').style.display = name === 'tickets' ? '' : 'none';
-    document.getElementById('tab-feedback').style.display = name === 'feedback' ? '' : 'none';
-    if (name === 'tickets') loadTickets();
-    if (name === 'feedback') loadFeedback();
-}
-
 function refresh() { loadMetrics(); loadQueue(); }
 refresh();
 </script>
