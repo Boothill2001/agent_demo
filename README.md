@@ -1,5 +1,27 @@
 # TeenCare AI Support Agent — Interview Demo
 
+An AI-powered support ticket system with **Human-in-the-Loop (HITL) review**, built for TeenCare (parenting/edtech platform). Demonstrates end-to-end AI agent workflow: classification → tool calling → response drafting → risk-based routing → human review → feedback loop.
+
+## Screenshots
+
+### HITL Review Dashboard — Metrics & Queue
+![Dashboard Overview](screenshots/01_dashboard_overview.png)
+
+### Review Queue — Billing Tickets (Medium Risk)
+![Review Queue Billing](screenshots/02_review_queue_billing.png)
+
+### Review Queue — Safety Tickets (High Risk)
+![Review Queue Safety](screenshots/03_review_queue_safety.png)
+
+### Reject Flow — Human Provides Feedback
+![Reject Flow](screenshots/04_review_queue_reject.png)
+
+### All Tickets — Status Overview
+![All Tickets](screenshots/05_all_tickets.png)
+
+### Feedback Loop — Rejection Pattern Analysis
+![Feedback](screenshots/06_feedback.png)
+
 ## Quick Start
 
 ```bash
