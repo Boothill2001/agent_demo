@@ -1,18 +1,18 @@
-"""
-TeenCare AI Support Agent — Demo System
+﻿"""
+TeenCare AI Support Agent â€” Demo System
 ========================================
 Run: python main.py
-Then open: http://localhost:8000/dashboard
+Then open: http://localhost:8888/dashboard
 
 INTERVIEW NOTE:
 - FastAPI chosen for: auto docs (Swagger), async support, Pydantic integration, production-ready
-- Endpoints mirror real production: submit ticket → process → queue → approve/reject → metrics
+- Endpoints mirror real production: submit ticket â†’ process â†’ queue â†’ approve/reject â†’ metrics
 - /docs endpoint = free API documentation for team collaboration
 - CORS enabled for frontend dashboard
 
 Q: "Walk me through the system end-to-end?"
 A: "1. Parent submits ticket via POST /tickets
-    2. Agent graph processes: classify → enrich (tools) → draft → route
+    2. Agent graph processes: classify â†’ enrich (tools) â†’ draft â†’ route
     3. Low-risk: auto-resolve, response stored. High-risk: enters HITL queue.
     4. Reviewer opens dashboard, sees pending items with AI draft + reasoning.
     5. Approve: response sent. Reject: feedback stored for prompt improvement.
@@ -22,14 +22,15 @@ A: "1. Parent submits ticket via POST /tickets
 import json
 import time
 import math
+import asyncio
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import HTMLResponse, FileResponse
+from fastapi.responses import HTMLResponse, FileResponse, StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from models import TicketCreate, Ticket, TicketStatus, init_db, get_db
-from agent import run_agent
+from agent import run_agent, AgentState, node_classify, node_enrich, node_draft_response, node_route
 from hitl import add_to_queue, get_pending_items, approve_item, reject_item
 from logger import get_ticket_trace, get_metrics
 from feedback import get_rejection_summary, generate_prompt_improvement
@@ -59,7 +60,7 @@ app.add_middleware(
 )
 
 
-# ═══ TICKET ENDPOINTS ═══
+# â•â•â• TICKET ENDPOINTS â•â•â•
 
 @app.post("/tickets", response_model=dict)
 def submit_ticket(ticket: TicketCreate):
@@ -141,7 +142,7 @@ def list_tickets(limit: int = 20):
     return [dict(r) for r in rows]
 
 
-# ═══ HITL QUEUE ENDPOINTS ═══
+# â•â•â• HITL QUEUE ENDPOINTS â•â•â•
 
 @app.get("/queue")
 def get_queue():
@@ -164,7 +165,7 @@ def reject(item_id: int, body: dict = None):
     return reject_item(item_id, body["reason"])
 
 
-# ═══ MONITORING ENDPOINTS ═══
+# â•â•â• MONITORING ENDPOINTS â•â•â•
 
 @app.get("/metrics")
 def metrics():
@@ -178,7 +179,7 @@ def logs(ticket_id: int):
     return get_ticket_trace(ticket_id)
 
 
-# ═══ FEEDBACK ENDPOINTS ═══
+# â•â•â• FEEDBACK ENDPOINTS â•â•â•
 
 @app.get("/feedback/summary")
 def feedback_summary():
@@ -192,7 +193,7 @@ def suggest_improvements():
     return generate_prompt_improvement()
 
 
-# ═══ DEMO ENDPOINTS — Debug visibility into pipeline ═══
+# â•â•â• DEMO ENDPOINTS â€” Debug visibility into pipeline â•â•â•
 
 class DebugTicketRequest(BaseModel):
     parent_id: str
@@ -236,7 +237,7 @@ Respond in JSON format: {{"category": "...", "risk_level": "...", "reasoning": "
 
     steps.append({
         "node": "classify",
-        "title": "1. CLASSIFY — LLM determines category + risk",
+        "title": "1. CLASSIFY â€” LLM determines category + risk",
         "input": {"subject": req.subject, "message": req.message},
         "prompt_sent": classify_prompt,
         "llm_raw_response": raw1,
@@ -258,7 +259,7 @@ Respond in JSON format: {{"category": "...", "risk_level": "...", "reasoning": "
 
     steps.append({
         "node": "enrich",
-        "title": "2. ENRICH — Call tools to gather context",
+        "title": "2. ENRICH â€” Call tools to gather context",
         "input": {"parent_id": req.parent_id, "category": classification.get("category"), "risk": classification.get("risk_level")},
         "tool_calls": [
             {"function": "search_faq", "params": {"query": req.subject}, "result": faq_result},
@@ -315,7 +316,7 @@ Respond in JSON: {{"response": "...", "reasoning": "..."}}"""
 
     steps.append({
         "node": "draft",
-        "title": "3. DRAFT — LLM generates response with enriched context",
+        "title": "3. DRAFT â€” LLM generates response with enriched context",
         "input": {"category": classification.get("category"), "faq_found": faq_result.get("found", False), "profile": profile_ctx},
         "prompt_sent": draft_prompt,
         "llm_raw_response": raw3,
@@ -331,9 +332,9 @@ Respond in JSON: {{"response": "...", "reasoning": "..."}}"""
 
     steps.append({
         "node": "route",
-        "title": "4. ROUTE — Business rules decide auto-send vs HITL",
+        "title": "4. ROUTE â€” Business rules decide auto-send vs HITL",
         "input": {"category": classification.get("category"), "risk": classification.get("risk_level"), "escalation_check": escalation_result},
-        "logic": f"should_escalate={should_escalate} → {route_decision}",
+        "logic": f"should_escalate={should_escalate} â†’ {route_decision}",
         "decision": route_decision,
         "reasons": route_reasons,
         "latency_ms": 0,
@@ -343,7 +344,7 @@ Respond in JSON: {{"response": "...", "reasoning": "..."}}"""
     # Step 5: Execute
     steps.append({
         "node": "execute",
-        "title": f"5. EXECUTE — {'Queue for human review' if route_decision == 'hitl_queue' else 'Auto-send response'}",
+        "title": f"5. EXECUTE â€” {'Queue for human review' if route_decision == 'hitl_queue' else 'Auto-send response'}",
         "action": route_decision,
         "response": draft.get("response", ""),
         "latency_ms": 0,
@@ -367,7 +368,7 @@ Respond in JSON: {{"response": "...", "reasoning": "..."}}"""
 
 @app.post("/demo/function-calling")
 def demo_function_calling(req: DebugTicketRequest):
-    """Demo real OpenAI function calling — LLM decides which tools to call."""
+    """Demo real OpenAI function calling â€” LLM decides which tools to call."""
     messages_log = []
 
     system_msg = f"""You are a TeenCare support agent. Analyze this ticket and use the available tools to:
@@ -455,7 +456,7 @@ def _cosine_sim(a, b):
 
 @app.post("/demo/rag")
 def demo_rag(body: dict):
-    """RAG pipeline demo — embed query, search, augment, generate."""
+    """RAG pipeline demo â€” embed query, search, augment, generate."""
     query = body.get("query", "How do I cancel my subscription?")
     steps = []
 
@@ -513,7 +514,184 @@ def get_sample_tickets():
     return SAMPLE_TICKETS
 
 
-# ═══ UTILITY ENDPOINTS ═══
+
+
+# === CHAT STREAMING ENDPOINT ===
+
+def _sse(event: str, data: dict) -> str:
+    return f"event: {event}\ndata: {json.dumps(data)}\n\n"
+
+
+@app.post("/chat/stream")
+async def chat_stream(ticket: TicketCreate):
+    async def generate():
+        state = AgentState(
+            ticket_id=0,
+            parent_id=ticket.parent_id,
+            subject=ticket.subject,
+            message=ticket.message,
+        )
+
+        conn = get_db()
+        c = conn.cursor()
+        c.execute(
+            "INSERT INTO tickets (parent_id, subject, message, status) VALUES (?, ?, ?, ?)",
+            (ticket.parent_id, ticket.subject, ticket.message, TicketStatus.PENDING),
+        )
+        state.ticket_id = c.lastrowid
+        conn.commit()
+        conn.close()
+
+        yield _sse("step_start", {"node": "classify", "label": "Classifying ticket..."})
+        t0 = time.time()
+        state = await asyncio.to_thread(node_classify, state)
+        lat = round((time.time() - t0) * 1000)
+        yield _sse("step_complete", {
+            "node": "classify", "latency_ms": lat,
+            "result": {"category": state.category, "risk_level": state.risk_level},
+        })
+
+        yield _sse("step_start", {"node": "enrich", "label": "Gathering context..."})
+        t0 = time.time()
+
+        faq_result = await asyncio.to_thread(
+            TOOL_MAP["search_faq"], state.subject + " " + state.message[:50]
+        )
+        yield _sse("tool_call", {
+            "tool": "search_faq", "label": "Searching FAQ...",
+            "result": faq_result,
+        })
+
+        profile_result = await asyncio.to_thread(
+            TOOL_MAP["get_parent_profile"], state.parent_id
+        )
+        yield _sse("tool_call", {
+            "tool": "get_parent_profile", "label": "Looking up parent profile...",
+            "result": profile_result,
+        })
+
+        escalation_result = await asyncio.to_thread(
+            TOOL_MAP["check_escalation_rules"],
+            state.category, state.risk_level, state.parent_id,
+        )
+        yield _sse("tool_call", {
+            "tool": "check_escalation_rules", "label": "Checking escalation rules...",
+            "result": escalation_result,
+        })
+
+        state.tool_results = {
+            "faq": faq_result,
+            "profile": profile_result,
+            "escalation": escalation_result,
+        }
+        lat = round((time.time() - t0) * 1000)
+        yield _sse("step_complete", {"node": "enrich", "latency_ms": lat})
+
+        yield _sse("step_start", {"node": "draft", "label": "Drafting response..."})
+        t0 = time.time()
+
+        faq_context = ""
+        if state.tool_results.get("faq", {}).get("found"):
+            faqs = state.tool_results["faq"]["results"]
+            faq_context = "\n".join([f"- {f['question']}: {f['answer']}" for f in faqs])
+        profile = state.tool_results.get("profile", {}).get("profile", {})
+        profile_ctx = (
+            f"Customer: {profile.get('name', 'Unknown')}, "
+            f"Tier: {profile.get('tier', 'basic')}, "
+            f"Tenure: {profile.get('tenure_months', 0)} months"
+        )
+
+        draft_prompt = f"""You are a support agent for TeenCare (parenting/edtech platform).
+Draft a helpful, empathetic response to this parent's ticket.
+
+Context:
+- Ticket category: {state.category}
+- Risk level: {state.risk_level}
+- {profile_ctx}
+- Relevant FAQ info: {faq_context if faq_context else 'None found'}
+
+Guidelines:
+- Be warm and professional
+- If FAQ has the answer, use it but personalize
+- For high-risk: acknowledge urgency, promise escalation to specialist
+- For premium users: mention their valued membership
+- Keep response concise (2-4 sentences max)
+
+Respond with ONLY the response text, no JSON wrapping."""
+
+        try:
+            stream = client.chat.completions.create(
+                model=MODEL,
+                messages=[
+                    {"role": "system", "content": draft_prompt},
+                    {"role": "user", "content": f"Subject: {state.subject}\nMessage: {state.message}"},
+                ],
+                temperature=0.3,
+                stream=True,
+            )
+            full_response = ""
+            for chunk in stream:
+                delta = chunk.choices[0].delta.content if chunk.choices[0].delta else None
+                if delta:
+                    full_response += delta
+                    yield _sse("response_token", {"token": delta})
+            state.ai_response = full_response
+        except Exception:
+            state = await asyncio.to_thread(node_draft_response, state)
+            yield _sse("response_token", {"token": state.ai_response})
+
+        lat = round((time.time() - t0) * 1000)
+        tokens_est = len((state.ai_response or "").split()) * 2
+        yield _sse("step_complete", {
+            "node": "draft", "latency_ms": lat, "tokens_est": tokens_est,
+        })
+
+        yield _sse("step_start", {"node": "route", "label": "Routing decision..."})
+        state = node_route(state)
+        yield _sse("step_complete", {
+            "node": "route", "latency_ms": 0,
+            "result": {"decision": state.route_decision, "reasons": state.route_reasons},
+        })
+
+        conn = get_db()
+        c = conn.cursor()
+        if state.route_decision == "hitl_queue":
+            c.execute(
+                "UPDATE tickets SET category=?, risk_level=?, status=?, ai_response=? WHERE id=?",
+                (state.category, state.risk_level, TicketStatus.IN_REVIEW, state.ai_response, state.ticket_id),
+            )
+            conn.commit()
+            conn.close()
+            add_to_queue(state.ticket_id, state.ai_response, state.ai_reasoning or "")
+        else:
+            c.execute(
+                "UPDATE tickets SET category=?, risk_level=?, status=?, ai_response=?, final_response=? WHERE id=?",
+                (state.category, state.risk_level, TicketStatus.AUTO_RESOLVED, state.ai_response, state.ai_response, state.ticket_id),
+            )
+            conn.commit()
+            conn.close()
+
+        yield _sse("done", {
+            "ticket_id": state.ticket_id,
+            "category": state.category,
+            "risk_level": state.risk_level,
+            "route": state.route_decision,
+            "route_reasons": state.route_reasons,
+            "response": state.ai_response,
+        })
+
+    return StreamingResponse(generate(), media_type="text/event-stream")
+
+
+@app.get("/chat", response_class=HTMLResponse)
+def chat_page():
+    import os
+    html_path = os.path.join(os.path.dirname(__file__), "chatbot.html")
+    with open(html_path, "r", encoding="utf-8") as f:
+        return HTMLResponse(content=f.read())
+
+
+# === UTILITY ENDPOINTS ===
 
 @app.post("/seed")
 def seed_tickets():
@@ -535,13 +713,23 @@ def dashboard():
         return HTMLResponse(content=f.read())
 
 
+@app.get("/trace-explained", response_class=HTMLResponse)
+def trace_explained():
+    """Pipeline trace explanation page."""
+    import os
+    html_path = os.path.join(os.path.dirname(__file__), "trace-explained.html")
+    with open(html_path, "r", encoding="utf-8") as f:
+        return HTMLResponse(content=f.read())
+
+
 if __name__ == "__main__":
     import uvicorn
     print("\n" + "="*60)
-    print("  TeenCare AI Support Agent — Demo System")
+    print("  TeenCare AI Support Agent â€” Demo System")
     print("="*60)
-    print("  Dashboard:  http://localhost:8000/dashboard")
-    print("  API Docs:   http://localhost:8000/docs")
-    print("  Seed data:  POST http://localhost:8000/seed")
+    print("  Chat Demo:  http://localhost:8888/chat")
+    print("  Dashboard:  http://localhost:8888/dashboard")
+    print("  API Docs:   http://localhost:8888/docs")
+    print("  Seed data:  POST http://localhost:8888/seed")
     print("="*60 + "\n")
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    uvicorn.run(app, host="0.0.0.0", port=8888)

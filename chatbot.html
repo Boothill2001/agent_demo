@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TeenCare AI Agent</title>
+<style>
+:root {
+  --bg: #f0f4f8;
+  --surface: #ffffff;
+  --border: #e2e8f0;
+  --text: #0f172a;
+  --text2: #64748b;
+  --text3: #94a3b8;
+  --primary: #6366f1;
+  --primary-light: #eef2ff;
+  --primary-dark: #4f46e5;
+  --cyan: #06b6d4;
+  --cyan-light: #ecfeff;
+  --green: #10b981;
+  --green-light: #ecfdf5;
+  --amber: #f59e0b;
+  --amber-light: #fffbeb;
+  --red: #ef4444;
+  --red-light: #fef2f2;
+  --gradient: linear-gradient(135deg, #6366f1 0%, #06b6d4 100%);
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-lg: 0 4px 12px rgba(0,0,0,0.1);
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif; height:100vh; display:flex; flex-direction:column; overflow:hidden; }
+
+/* Header */
+.header { background:var(--gradient); padding:14px 24px; display:flex; align-items:center; justify-content:space-between; flex-shrink:0; }
+.header-left { display:flex; align-items:center; gap:12px; }
+.header h1 { color:#fff; font-size:18px; font-weight:700; letter-spacing:-0.3px; }
+.header .badge { background:rgba(255,255,255,0.2); color:#fff; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:600; backdrop-filter:blur(4px); }
+.header-right a { color:rgba(255,255,255,0.85); text-decoration:none; font-size:13px; font-weight:500; transition:color .15s; }
+.header-right a:hover { color:#fff; }
+
+/* Main layout */
+.main { display:flex; flex:1; overflow:hidden; }
+
+/* Chat panel */
+.chat-panel { flex:0 0 60%; display:flex; flex-direction:column; border-right:1px solid var(--border); }
+.samples-strip { padding:12px 20px; border-bottom:1px solid var(--border); background:var(--surface); flex-shrink:0; }
+.samples-strip h3 { font-size:11px; text-transform:uppercase; letter-spacing:0.5px; color:var(--text3); font-weight:600; margin-bottom:8px; }
+.samples { display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; }
+.sample-card { flex-shrink:0; background:var(--primary-light); border:1px solid transparent; border-radius:var(--radius-sm); padding:8px 14px; cursor:pointer; transition:all .15s; max-width:220px; }
+.sample-card:hover { border-color:var(--primary); transform:translateY(-1px); box-shadow:var(--shadow); }
+.sample-card .subj { font-size:12px; font-weight:600; color:var(--primary-dark); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.sample-card .risk { font-size:10px; color:var(--text2); margin-top:2px; }
+
+/* Messages */
+.messages { flex:1; overflow-y:auto; padding:20px; display:flex; flex-direction:column; gap:16px; }
+.messages:empty::after { content:"Select a sample ticket or type your own message to start."; color:var(--text3); font-size:14px; text-align:center; margin-top:80px; }
+.msg { max-width:85%; animation:fadeInUp .3s ease-out; }
+.msg-user { align-self:flex-end; }
+.msg-ai { align-self:flex-start; }
+.msg-user .bubble { background:var(--primary); color:#fff; border-radius:var(--radius) var(--radius) 4px var(--radius); padding:12px 16px; font-size:14px; line-height:1.5; }
+.msg-ai .bubble { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius) var(--radius) var(--radius) 4px; padding:14px 18px; font-size:14px; line-height:1.6; box-shadow:var(--shadow-sm); }
+.msg-ai .bubble .response-text { white-space:pre-wrap; }
+.msg-label { font-size:10px; color:var(--text3); margin-bottom:4px; font-weight:600; text-transform:uppercase; letter-spacing:0.3px; }
+.msg-user .msg-label { text-align:right; }
+
+/* Thinking indicator */
+.thinking { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:14px 18px; box-shadow:var(--shadow-sm); }
+.think-step { display:flex; align-items:center; gap:10px; padding:6px 0; font-size:13px; color:var(--text2); animation:fadeInUp .25s ease-out; }
+.think-step .dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+.think-step .dot.pending { background:var(--text3); }
+.think-step .dot.running { background:var(--primary); animation:pulse 1s infinite; }
+.think-step .dot.done { background:var(--green); }
+.think-step .result { font-size:11px; color:var(--text3); margin-left:auto; font-family:'SF Mono',Consolas,monospace; }
+.think-step .tool-tag { background:var(--cyan-light); color:var(--cyan); padding:2px 8px; border-radius:4px; font-size:10px; font-weight:600; }
+
+/* Route badge */
+.route-badge { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border-radius:20px; font-size:12px; font-weight:600; margin-top:8px; }
+.route-badge.auto { background:var(--green-light); color:var(--green); }
+.route-badge.hitl { background:var(--amber-light); color:var(--amber); }
+
+/* Input */
+.input-area { padding:16px 20px; border-top:1px solid var(--border); background:var(--surface); flex-shrink:0; }
+.input-row { display:flex; gap:8px; margin-bottom:8px; }
+.input-row select, .input-row input { border:1px solid var(--border); border-radius:var(--radius-sm); padding:8px 12px; font-size:13px; background:var(--bg); color:var(--text); outline:none; transition:border-color .15s; }
+.input-row select:focus, .input-row input:focus { border-color:var(--primary); }
+.input-row select { width:120px; }
+.input-row input { flex:1; }
+.input-main { display:flex; gap:8px; }
+.input-main textarea { flex:1; border:1px solid var(--border); border-radius:var(--radius-sm); padding:10px 14px; font-size:14px; font-family:inherit; resize:none; height:44px; outline:none; transition:border-color .15s; background:var(--bg); }
+.input-main textarea:focus { border-color:var(--primary); }
+.send-btn { background:var(--gradient); color:#fff; border:none; border-radius:var(--radius-sm); padding:0 20px; font-size:14px; font-weight:600; cursor:pointer; transition:opacity .15s, transform .1s; }
+.send-btn:hover { opacity:0.9; }
+.send-btn:active { transform:scale(0.97); }
+.send-btn:disabled { opacity:0.5; cursor:not-allowed; }
+
+/* Trace panel */
+.trace-panel { flex:0 0 40%; display:flex; flex-direction:column; background:var(--bg); overflow:hidden; }
+.trace-header { padding:14px 20px; border-bottom:1px solid var(--border); background:var(--surface); flex-shrink:0; }
+.trace-header h2 { font-size:14px; font-weight:700; color:var(--text); }
+.trace-header p { font-size:11px; color:var(--text3); margin-top:2px; }
+.trace-body { flex:1; overflow-y:auto; padding:16px 20px; }
+
+/* Pipeline nodes */
+.pipeline { display:flex; flex-direction:column; gap:0; }
+.pipe-node { position:relative; padding-left:32px; padding-bottom:20px; }
+.pipe-node:last-child { padding-bottom:0; }
+.pipe-node::before { content:''; position:absolute; left:11px; top:24px; bottom:0; width:2px; background:var(--border); }
+.pipe-node:last-child::before { display:none; }
+.pipe-node .node-dot { position:absolute; left:4px; top:4px; width:18px; height:18px; border-radius:50%; border:2px solid var(--border); background:var(--surface); display:flex; align-items:center; justify-content:center; z-index:1; transition:all .3s; }
+.pipe-node .node-dot.running { border-color:var(--primary); background:var(--primary-light); }
+.pipe-node .node-dot.done { border-color:var(--green); background:var(--green-light); }
+.pipe-node .node-dot svg { width:10px; height:10px; }
+.pipe-node .node-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px 14px; transition:all .3s; }
+.pipe-node .node-card.running { border-color:var(--primary); box-shadow:0 0 0 3px rgba(99,102,241,0.1); }
+.pipe-node .node-card.done { border-color:var(--green); }
+.node-title { display:flex; justify-content:space-between; align-items:center; }
+.node-title .name { font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.3px; }
+.node-title .latency { font-size:11px; color:var(--text3); font-family:'SF Mono',Consolas,monospace; }
+.node-details { margin-top:8px; font-size:12px; color:var(--text2); }
+.node-details .kv { display:flex; justify-content:space-between; padding:3px 0; }
+.node-details .kv .label { color:var(--text3); }
+.node-details .kv .value { font-weight:600; font-family:'SF Mono',Consolas,monospace; }
+.node-tools { margin-top:8px; display:flex; flex-direction:column; gap:4px; }
+.tool-item { display:flex; align-items:center; gap:8px; padding:6px 10px; background:var(--cyan-light); border-radius:6px; font-size:11px; animation:slideIn .2s ease-out; }
+.tool-item .tool-name { font-weight:600; color:var(--cyan); }
+.tool-item .tool-result { color:var(--text2); margin-left:auto; max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+/* Summary metrics */
+.summary { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px; margin-top:20px; }
+.summary h3 { font-size:11px; text-transform:uppercase; letter-spacing:0.5px; color:var(--text3); font-weight:600; margin-bottom:10px; }
+.summary-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.summary-item { text-align:center; }
+.summary-item .val { font-size:20px; font-weight:700; color:var(--primary); }
+.summary-item .lbl { font-size:10px; color:var(--text3); margin-top:2px; }
+
+/* Empty state */
+.trace-empty { text-align:center; padding:60px 20px; color:var(--text3); }
+.trace-empty svg { width:48px; height:48px; margin-bottom:12px; opacity:0.3; }
+.trace-empty p { font-size:13px; }
+
+/* Animations */
+@keyframes fadeInUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+@keyframes slideIn { from { opacity:0; transform:translateX(-8px); } to { opacity:1; transform:translateX(0); } }
+@keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.4; } }
+@keyframes spin { to { transform:rotate(360deg); } }
+.spinner { width:10px; height:10px; border:2px solid var(--primary-light); border-top-color:var(--primary); border-radius:50%; animation:spin .6s linear infinite; }
+
+/* Responsive */
+@media (max-width: 900px) {
+  .main { flex-direction:column; }
+  .chat-panel { flex:1; border-right:none; border-bottom:1px solid var(--border); }
+  .trace-panel { flex:0 0 300px; }
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>TeenCare AI Agent</h1>
+    <span class="badge">Live Demo</span>
+  </div>
+  <div class="header-right">
+    <a href="/dashboard">HITL Dashboard &rarr;</a>
+  </div>
+</div>
+
+<div class="main">
+  <!-- Chat Panel -->
+  <div class="chat-panel">
+    <div class="samples-strip">
+      <h3>Quick tickets</h3>
+      <div class="samples" id="samples"></div>
+    </div>
+    <div class="messages" id="messages"></div>
+    <div class="input-area">
+      <div class="input-row">
+        <select id="parentId"></select>
+        <input type="text" id="subject" placeholder="Subject" />
+      </div>
+      <div class="input-main">
+        <textarea id="message" placeholder="Describe the issue..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();send()}"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="send()">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Trace Panel -->
+  <div class="trace-panel">
+    <div class="trace-header">
+      <h2>Agent Pipeline Trace</h2>
+      <p>Real-time visibility into AI decision making</p>
+    </div>
+    <div class="trace-body" id="traceBody">
+      <div class="trace-empty" id="traceEmpty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714a2.25 2.25 0 00.659 1.591L19 14.5M14.25 3.104c.251.023.501.05.75.082M19 14.5l-2.47 2.47a2.25 2.25 0 01-1.591.659H9.061a2.25 2.25 0 01-1.591-.659L5 14.5m14 0V17a2.25 2.25 0 01-2.25 2.25H7.25A2.25 2.25 0 015 17v-2.5"/></svg>
+        <p>Submit a ticket to see the<br>agent pipeline in action</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SAMPLE_TICKETS = [
+  { parent_id:"P001", subject:"Cancel subscription", message:"I want to cancel my premium subscription immediately. I've been charged twice this month and nobody responds to my emails.", risk:"high" },
+  { parent_id:"P003", subject:"URGENT - Inappropriate content", message:"My 8-year-old daughter was shown inappropriate content through your recommended videos. I need this resolved NOW.", risk:"critical" },
+  { parent_id:"P002", subject:"Screen time report", message:"Hi, can you tell me how to access the weekly screen time report? I can't find it in the app.", risk:"low" },
+  { parent_id:"P004", subject:"Change tutor schedule", message:"Can we move our Tuesday 4pm session to Thursday 5pm? My son has soccer practice now.", risk:"low" },
+  { parent_id:"P006", subject:"Child bullying report", message:"My son told me another kid in his TeenCare group has been sending him threatening messages. He's scared.", risk:"critical" },
+  { parent_id:"P010", subject:"Data privacy concern", message:"I'm concerned about how my child's chat data is being used for AI training. Can you clarify?", risk:"medium" },
+];
+
+const PARENTS = {
+  P001:"Nguyen Van A", P002:"Tran Thi B", P003:"Le Van C", P004:"Pham Thi D",
+  P005:"Hoang Van E", P006:"Vo Thi F", P007:"Dao Van G", P008:"Bui Thi H",
+  P009:"Ly Van I", P010:"Ngo Thi K"
+};
+
+const TOOL_LABELS = {
+  search_faq: "FAQ Search",
+  get_parent_profile: "Parent Profile",
+  check_escalation_rules: "Escalation Rules"
+};
+
+let sending = false;
+
+function init() {
+  const sel = document.getElementById('parentId');
+  for (const [id, name] of Object.entries(PARENTS)) {
+    sel.innerHTML += `<option value="${id}">${id}</option>`;
+  }
+  const strip = document.getElementById('samples');
+  SAMPLE_TICKETS.forEach(t => {
+    const riskColor = t.risk === 'critical' ? '#ef4444' : t.risk === 'high' ? '#f59e0b' : t.risk === 'medium' ? '#6366f1' : '#10b981';
+    strip.innerHTML += `<div class="sample-card" onclick="fillSample('${t.parent_id}','${t.subject.replace(/'/g,"\\'")}','${t.message.replace(/'/g,"\\'")}')">
+      <div class="subj">${t.subject}</div>
+      <div class="risk"><span style="color:${riskColor}">&bull;</span> ${t.parent_id} &middot; ${t.risk} risk</div>
+    </div>`;
+  });
+}
+
+function fillSample(pid, subj, msg) {
+  document.getElementById('parentId').value = pid;
+  document.getElementById('subject').value = subj;
+  document.getElementById('message').value = msg;
+  document.getElementById('message').focus();
+}
+
+function addMessage(type, content) {
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = `msg msg-${type}`;
+  const label = type === 'user' ? 'You' : 'TeenCare AI';
+  div.innerHTML = `<div class="msg-label">${label}</div><div class="bubble">${content}</div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return div;
+}
+
+function createThinkingBlock() {
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'msg msg-ai';
+  div.innerHTML = '<div class="msg-label">TeenCare AI</div><div class="bubble thinking" id="thinkBlock"></div>';
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+  return document.getElementById('thinkBlock');
+}
+
+function addThinkStep(block, id, text, status) {
+  const dotClass = status === 'running' ? 'running' : status === 'done' ? 'done' : 'pending';
+  const dotContent = status === 'running' ? '<div class="spinner"></div>' : status === 'done' ? '<svg viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg>' : '';
+  const el = document.createElement('div');
+  el.className = 'think-step';
+  el.id = `think-${id}`;
+  el.innerHTML = `<div class="dot ${dotClass}">${dotContent}</div><span>${text}</span>`;
+  block.appendChild(el);
+  document.getElementById('messages').scrollTop = document.getElementById('messages').scrollHeight;
+  return el;
+}
+
+function updateThinkStep(id, text, result) {
+  const el = document.getElementById(`think-${id}`);
+  if (!el) return;
+  el.querySelector('.dot').className = 'dot done';
+  el.querySelector('.dot').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg>';
+  if (text) el.querySelector('span').textContent = text;
+  if (result) {
+    const r = document.createElement('span');
+    r.className = 'result';
+    r.textContent = result;
+    el.appendChild(r);
+  }
+}
+
+function addToolStep(block, tool, label) {
+  const el = document.createElement('div');
+  el.className = 'think-step';
+  el.id = `think-tool-${tool}`;
+  el.innerHTML = `<div class="dot running"><div class="spinner"></div></div><span class="tool-tag">${TOOL_LABELS[tool] || tool}</span><span>${label}</span>`;
+  block.appendChild(el);
+  document.getElementById('messages').scrollTop = document.getElementById('messages').scrollHeight;
+}
+
+function completeToolStep(tool, resultText) {
+  const el = document.getElementById(`think-tool-${tool}`);
+  if (!el) return;
+  el.querySelector('.dot').className = 'dot done';
+  el.querySelector('.dot').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg>';
+  if (resultText) {
+    const r = document.createElement('span');
+    r.className = 'result';
+    r.textContent = resultText;
+    el.appendChild(r);
+  }
+}
+
+// Trace panel
+let traceState = {};
+
+function resetTrace() {
+  traceState = { totalLatency: 0, totalTokens: 0 };
+  document.getElementById('traceEmpty').style.display = 'none';
+  const body = document.getElementById('traceBody');
+  const existing = body.querySelector('.pipeline');
+  if (existing) existing.remove();
+  const summary = body.querySelector('.summary');
+  if (summary) summary.remove();
+
+  const pipeline = document.createElement('div');
+  pipeline.className = 'pipeline';
+  pipeline.id = 'pipeline';
+  ['classify', 'enrich', 'draft', 'route'].forEach(node => {
+    pipeline.innerHTML += `
+      <div class="pipe-node" id="pn-${node}">
+        <div class="node-dot" id="nd-${node}"></div>
+        <div class="node-card" id="nc-${node}">
+          <div class="node-title">
+            <span class="name">${node}</span>
+            <span class="latency" id="lat-${node}">--</span>
+          </div>
+          <div class="node-details" id="det-${node}"></div>
+        </div>
+      </div>`;
+  });
+  body.appendChild(pipeline);
+}
+
+function traceStepStart(node) {
+  const dot = document.getElementById(`nd-${node}`);
+  const card = document.getElementById(`nc-${node}`);
+  if (dot) { dot.className = 'node-dot running'; dot.innerHTML = '<div class="spinner"></div>'; }
+  if (card) card.className = 'node-card running';
+}
+
+function traceStepComplete(node, data) {
+  const dot = document.getElementById(`nd-${node}`);
+  const card = document.getElementById(`nc-${node}`);
+  const lat = document.getElementById(`lat-${node}`);
+  const det = document.getElementById(`det-${node}`);
+  if (dot) { dot.className = 'node-dot done'; dot.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg>'; }
+  if (card) card.className = 'node-card done';
+  if (lat && data.latency_ms !== undefined) lat.textContent = data.latency_ms + 'ms';
+  traceState.totalLatency += (data.latency_ms || 0);
+  if (data.tokens_est) traceState.totalTokens += data.tokens_est;
+
+  if (node === 'classify' && data.result) {
+    const cat = data.result.category;
+    const risk = data.result.risk_level;
+    const riskColor = risk === 'high' ? 'var(--red)' : risk === 'medium' ? 'var(--amber)' : 'var(--green)';
+    det.innerHTML = `
+      <div class="kv"><span class="label">Category</span><span class="value">${cat}</span></div>
+      <div class="kv"><span class="label">Risk</span><span class="value" style="color:${riskColor}">${risk}</span></div>`;
+  }
+  if (node === 'draft') {
+    det.innerHTML = `<div class="kv"><span class="label">Tokens (est)</span><span class="value">~${data.tokens_est || '?'}</span></div>`;
+  }
+  if (node === 'route' && data.result) {
+    const dec = data.result.decision;
+    const isHitl = dec === 'hitl_queue';
+    det.innerHTML = `
+      <div class="kv"><span class="label">Decision</span><span class="value" style="color:${isHitl ? 'var(--amber)' : 'var(--green)'}">${isHitl ? 'HITL Queue' : 'Auto Send'}</span></div>
+      <div class="kv"><span class="label">Reason</span><span class="value" style="font-size:10px;font-weight:400;max-width:160px;text-align:right">${(data.result.reasons||[]).join('; ').substring(0,80)}</span></div>`;
+    traceState.route = dec;
+    traceState.category = traceState.category || '';
+  }
+}
+
+function traceToolCall(data) {
+  const det = document.getElementById('det-enrich');
+  if (!det) return;
+  if (!det.querySelector('.node-tools')) {
+    det.innerHTML = '<div class="node-tools"></div>';
+  }
+  const tools = det.querySelector('.node-tools');
+  let resultPreview = '';
+  if (data.tool === 'search_faq') {
+    resultPreview = data.result.found ? `${data.result.results.length} matches` : 'No matches';
+  } else if (data.tool === 'get_parent_profile') {
+    const p = data.result.profile;
+    resultPreview = p ? `${p.name} (${p.tier})` : 'Not found';
+  } else if (data.tool === 'check_escalation_rules') {
+    resultPreview = data.result.should_escalate ? 'Escalate' : 'Auto OK';
+  }
+  tools.innerHTML += `<div class="tool-item">
+    <span class="tool-name">${TOOL_LABELS[data.tool] || data.tool}</span>
+    <span class="tool-result">${resultPreview}</span>
+  </div>`;
+}
+
+function showSummary() {
+  const body = document.getElementById('traceBody');
+  const div = document.createElement('div');
+  div.className = 'summary';
+  const isHitl = traceState.route === 'hitl_queue';
+  div.innerHTML = `
+    <h3>Pipeline Summary</h3>
+    <div class="summary-grid">
+      <div class="summary-item"><div class="val">${traceState.totalLatency}ms</div><div class="lbl">Total Latency</div></div>
+      <div class="summary-item"><div class="val">~${traceState.totalTokens}</div><div class="lbl">Est. Tokens</div></div>
+      <div class="summary-item"><div class="val">4</div><div class="lbl">Pipeline Nodes</div></div>
+      <div class="summary-item"><div class="val" style="color:${isHitl?'var(--amber)':'var(--green)'}; font-size:14px">${isHitl?'HITL Review':'Auto Resolved'}</div><div class="lbl">Route Decision</div></div>
+    </div>`;
+  body.appendChild(div);
+}
+
+async function send() {
+  if (sending) return;
+  const parentId = document.getElementById('parentId').value;
+  const subject = document.getElementById('subject').value.trim();
+  const message = document.getElementById('message').value.trim();
+  if (!subject || !message) return;
+
+  sending = true;
+  document.getElementById('sendBtn').disabled = true;
+  document.getElementById('message').value = '';
+
+  addMessage('user', `<strong>${subject}</strong><br>${message}<br><small style="opacity:0.7">${parentId} &middot; ${PARENTS[parentId] || ''}</small>`);
+
+  const thinkBlock = createThinkingBlock();
+  resetTrace();
+
+  let responseDiv = null;
+  let responseText = '';
+  let currentStepId = 0;
+
+  try {
+    const resp = await fetch('/chat/stream', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ parent_id: parentId, subject, message }),
+    });
+
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+
+      let eventType = '';
+      for (const line of lines) {
+        if (line.startsWith('event: ')) {
+          eventType = line.slice(7).trim();
+        } else if (line.startsWith('data: ') && eventType) {
+          try {
+            const data = JSON.parse(line.slice(6));
+            handleSSE(eventType, data, thinkBlock);
+          } catch(e) {}
+          eventType = '';
+        }
+      }
+    }
+  } catch(e) {
+    addThinkStep(thinkBlock, 'error', 'Connection error: ' + e.message, 'done');
+  }
+
+  sending = false;
+  document.getElementById('sendBtn').disabled = false;
+}
+
+function handleSSE(event, data, thinkBlock) {
+  switch(event) {
+    case 'step_start':
+      addThinkStep(thinkBlock, data.node, data.label, 'running');
+      traceStepStart(data.node);
+      break;
+
+    case 'step_complete':
+      const labels = {
+        classify: 'Classification complete',
+        enrich: 'Context gathered',
+        draft: 'Response drafted',
+        route: 'Routing decided',
+      };
+      let result = '';
+      if (data.node === 'classify' && data.result) {
+        result = `${data.result.category} / ${data.result.risk_level}`;
+        traceState.category = data.result.category;
+      }
+      if (data.node === 'draft') result = `${data.latency_ms}ms`;
+      if (data.node === 'route' && data.result) {
+        result = data.result.decision === 'hitl_queue' ? 'HITL Queue' : 'Auto Send';
+      }
+      updateThinkStep(data.node, labels[data.node] || data.node, result || (data.latency_ms ? data.latency_ms + 'ms' : ''));
+      traceStepComplete(data.node, data);
+
+      if (data.node === 'route') {
+        showSummary();
+      }
+      break;
+
+    case 'tool_call':
+      addToolStep(thinkBlock, data.tool, data.label);
+      setTimeout(() => {
+        let preview = '';
+        if (data.tool === 'search_faq') preview = data.result.found ? 'Found matches' : 'No matches';
+        else if (data.tool === 'get_parent_profile') preview = data.result.profile ? data.result.profile.name : '?';
+        else if (data.tool === 'check_escalation_rules') preview = data.result.should_escalate ? 'Escalate' : 'OK';
+        completeToolStep(data.tool, preview);
+      }, 150);
+      traceToolCall(data);
+      break;
+
+    case 'response_token':
+      const existing = document.getElementById('aiResponseBubble');
+      if (!existing) {
+        const msgs = document.getElementById('messages');
+        const div = document.createElement('div');
+        div.className = 'msg msg-ai';
+        div.innerHTML = '<div class="msg-label">TeenCare AI</div><div class="bubble"><div class="response-text" id="aiResponseBubble"></div></div>';
+        msgs.appendChild(div);
+      }
+      const bubble = document.getElementById('aiResponseBubble');
+      bubble.textContent += data.token;
+      document.getElementById('messages').scrollTop = document.getElementById('messages').scrollHeight;
+      break;
+
+    case 'done':
+      const routeBubble = document.getElementById('aiResponseBubble');
+      if (routeBubble) {
+        const isHitl = data.route === 'hitl_queue';
+        const badge = document.createElement('div');
+        badge.className = `route-badge ${isHitl ? 'hitl' : 'auto'}`;
+        badge.innerHTML = isHitl
+          ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> Routed to human review'
+          : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg> Auto-resolved';
+        routeBubble.parentElement.appendChild(badge);
+
+        const meta = document.createElement('div');
+        meta.style.cssText = 'font-size:11px;color:var(--text3);margin-top:8px;';
+        meta.textContent = `Ticket #${data.ticket_id} | ${data.category} | ${data.risk_level} risk`;
+        routeBubble.parentElement.appendChild(meta);
+      }
+      document.getElementById('messages').scrollTop = document.getElementById('messages').scrollHeight;
+      break;
+  }
+}
+
+init();
+</script>
+</body>
+</html>

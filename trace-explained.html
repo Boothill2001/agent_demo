@@ -1,0 +1,459 @@
+<title>Pipeline Trace — Giải thích dễ hiểu</title>
+<style>
+@font-face {
+  font-family: 'Display';
+  src: local('Segoe UI Black'), local('SF Pro Display Heavy'), local('system-ui');
+  font-weight: 900;
+}
+
+:root {
+  --bg: #fafaf8;
+  --surface: #ffffff;
+  --text: #1a1a1a;
+  --text2: #555;
+  --border: #e5e3de;
+  --node1: #2563eb;
+  --node2: #d97706;
+  --node3: #7c3aed;
+  --node4: #dc2626;
+  --node5: #16a34a;
+  --accent: #7c3aed;
+  --code-bg: #1e1e2e;
+  --code-fg: #cdd6f4;
+  --highlight: #f5f0ff;
+  --analogy-bg: #fffbeb;
+  --analogy-border: #fbbf24;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141416;
+    --surface: #1e1e22;
+    --text: #e4e4e4;
+    --text2: #9a9a9a;
+    --border: #2e2e34;
+    --highlight: #1e1530;
+    --analogy-bg: #1f1a10;
+    --analogy-border: #92700c;
+    --code-bg: #111118;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141416;
+  --surface: #1e1e22;
+  --text: #e4e4e4;
+  --text2: #9a9a9a;
+  --border: #2e2e34;
+  --highlight: #1e1530;
+  --analogy-bg: #1f1a10;
+  --analogy-border: #92700c;
+  --code-bg: #111118;
+}
+:root[data-theme="light"] {
+  --bg: #fafaf8;
+  --surface: #ffffff;
+  --text: #1a1a1a;
+  --text2: #555;
+  --border: #e5e3de;
+  --highlight: #f5f0ff;
+  --analogy-bg: #fffbeb;
+  --analogy-border: #fbbf24;
+  --code-bg: #1e1e2e;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.65; }
+
+.page { max-width: 780px; margin: 0 auto; padding: 40px 24px 80px; }
+
+h1 { font-family: Display, system-ui, sans-serif; font-size: 28px; font-weight: 900; letter-spacing: -0.5px;
+     text-wrap: balance; margin-bottom: 8px; }
+.subtitle { color: var(--text2); font-size: 15px; margin-bottom: 40px; }
+
+.analogy { background: var(--analogy-bg); border-left: 4px solid var(--analogy-border);
+           border-radius: 0 8px 8px 0; padding: 16px 20px; margin: 24px 0; font-size: 14px; }
+.analogy strong { display: block; margin-bottom: 4px; }
+
+/* Flow */
+.flow { position: relative; margin: 32px 0; }
+.step { display: grid; grid-template-columns: 56px 1fr; gap: 0; position: relative; }
+.step + .step { margin-top: 0; }
+
+.rail { display: flex; flex-direction: column; align-items: center; }
+.dot { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+       font-weight: 800; font-size: 15px; color: white; flex-shrink: 0; position: relative; z-index: 1; }
+.line { width: 3px; flex: 1; min-height: 20px; }
+
+.step:last-child .line { display: none; }
+
+.step-content { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px;
+                margin-bottom: 16px; }
+.step-title { font-weight: 700; font-size: 16px; margin-bottom: 4px; }
+.step-vn { font-size: 13px; color: var(--text2); margin-bottom: 12px; }
+
+.what-happens { font-size: 14px; margin-bottom: 12px; }
+.what-happens p { margin-bottom: 8px; }
+
+.data-example { background: var(--code-bg); color: var(--code-fg); font-family: 'Cascadia Code', 'Consolas', monospace;
+                font-size: 12px; border-radius: 6px; padding: 14px; margin: 10px 0; overflow-x: auto;
+                white-space: pre-wrap; word-break: break-word; line-height: 1.5; }
+
+.label-row { display: flex; align-items: center; gap: 8px; margin: 12px 0 4px; }
+.label-tag { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; padding: 3px 8px;
+             border-radius: 4px; color: white; }
+
+.arrow-label { text-align: center; font-size: 12px; color: var(--text2); padding: 2px 0 2px 56px; }
+
+.interview-q { background: var(--highlight); border-radius: 8px; padding: 14px 18px; margin: 12px 0; font-size: 13px; }
+.interview-q strong { color: var(--accent); }
+
+.key-insight { font-size: 13px; padding: 10px 14px; border-radius: 6px; margin: 8px 0;
+               border: 1px dashed var(--border); color: var(--text2); }
+.key-insight em { color: var(--text); font-style: normal; font-weight: 600; }
+
+.summary-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 16px 0; }
+.summary-table th { text-align: left; padding: 8px 10px; background: var(--highlight); font-weight: 700; font-size: 11px;
+                    text-transform: uppercase; letter-spacing: 0.5px; color: var(--text2); }
+.summary-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.summary-table tr:last-child td { border-bottom: none; }
+
+.section-break { margin: 48px 0 24px; padding-top: 24px; border-top: 2px solid var(--border); }
+.section-break h2 { font-size: 20px; font-weight: 800; text-wrap: balance; }
+</style>
+
+<div class="page">
+
+<h1>Pipeline Trace — Hiểu như đang debug production</h1>
+<p class="subtitle">Giải thích từng bước data chạy qua hệ thống AI, dùng ví dụ thật từ TeenCare</p>
+
+<div class="analogy">
+<strong>Hình dung thế này:</strong>
+Ông làm quản lý tổng đài hỗ trợ TeenCare. Một phụ huynh gọi đến phàn nàn. Thay vì 1 nhân viên làm hết, ông có <em>5 bàn xử lý</em> — mỗi bàn làm 1 việc rồi chuyển hồ sơ sang bàn kế. Pipeline Trace = camera ghi lại MỌI THỨ xảy ra ở từng bàn.
+</div>
+
+<!-- ══════════════════════════════════════════ -->
+<!-- FLOW VISUALIZATION -->
+<!-- ══════════════════════════════════════════ -->
+
+<p style="font-size:14px;margin:24px 0 8px">Giả sử phụ huynh gửi ticket:</p>
+<div class="data-example">"Con gái tôi 8 tuổi bị hiện nội dung không phù hợp trên app.
+Giải quyết ngay hoặc tôi sẽ báo công an."</div>
+
+<p style="font-size:14px;margin:20px 0 8px;color:var(--text2)">Đây là hành trình của ticket đó qua 5 bàn xử lý:</p>
+
+<div class="flow">
+
+<!-- STEP 1: CLASSIFY -->
+<div class="step">
+  <div class="rail">
+    <div class="dot" style="background:var(--node1)">1</div>
+    <div class="line" style="background:var(--node1)"></div>
+  </div>
+  <div class="step-content">
+    <div class="step-title" style="color:var(--node1)">CLASSIFY — Phân loại</div>
+    <div class="step-vn">Bàn 1: Đọc tin nhắn → xếp loại vấn đề + mức độ nghiêm trọng</div>
+
+    <div class="what-happens">
+      <p>Hệ thống gửi tin nhắn của phụ huynh cho AI (DeepSeek) kèm hướng dẫn: <em>"Đọc tin này, cho tôi biết thuộc loại gì và nghiêm trọng cỡ nào."</em></p>
+    </div>
+
+    <div class="label-row">
+      <span class="label-tag" style="background:var(--node1)">Gửi đi (Prompt)</span>
+      <span style="font-size:11px;color:var(--text2)">Đây là "đề bài" ta đưa cho AI</span>
+    </div>
+    <div class="data-example">"Phân loại ticket này:
+- category: billing / safety / scheduling / complaint / general
+- risk_level: low / medium / high
+
+HIGH = an toàn trẻ em, đe dọa pháp lý, quyền riêng tư
+MEDIUM = hoàn tiền, khiếu nại
+LOW = câu hỏi đơn giản
+
+Trả lời JSON: {category, risk_level, reasoning}"</div>
+
+    <div class="label-row">
+      <span class="label-tag" style="background:#16a34a">AI trả về (Raw Response)</span>
+      <span style="font-size:11px;color:var(--text2)">AI "trả bài" — đây là output thô</span>
+    </div>
+    <div class="data-example" style="border-left:3px solid #16a34a">{
+  "category": "safety",
+  "risk_level": "high",
+  "reasoning": "Nội dung không phù hợp cho trẻ 8 tuổi +
+                đe dọa báo công an = HIGH risk"
+}</div>
+
+    <div class="label-row">
+      <span class="label-tag" style="background:var(--accent)">Kết quả (Parsed Output)</span>
+      <span style="font-size:11px;color:var(--text2)">Hệ thống đọc JSON → lấy ra 2 giá trị</span>
+    </div>
+    <div class="data-example">category  = "safety"     ← Vấn đề an toàn
+risk_level = "high"       ← Nghiêm trọng cao</div>
+
+    <div class="key-insight">
+      <em>Tại sao quan trọng?</em> Nếu AI phân loại SAI (ví dụ: safety → general), ticket nghiêm trọng sẽ bị xử lý tự động thay vì có người review. Camera ở bàn này giúp ta phát hiện lỗi phân loại.
+    </div>
+  </div>
+</div>
+
+<div class="arrow-label">category=safety, risk=high chuyển sang bàn 2 →</div>
+
+<!-- STEP 2: ENRICH -->
+<div class="step">
+  <div class="rail">
+    <div class="dot" style="background:var(--node2)">2</div>
+    <div class="line" style="background:var(--node2)"></div>
+  </div>
+  <div class="step-content">
+    <div class="step-title" style="color:var(--node2)">ENRICH — Thu thập thông tin</div>
+    <div class="step-vn">Bàn 2: Tra cứu hồ sơ khách + FAQ + quy tắc escalation</div>
+
+    <div class="what-happens">
+      <p>Trước khi trả lời, hệ thống cần biết thêm. Nó gọi 3 "tools" (công cụ) để lấy data:</p>
+    </div>
+
+    <div class="label-row"><span class="label-tag" style="background:var(--node2)">Tool 1: search_faq</span></div>
+    <div class="data-example">Gọi: search_faq("inappropriate content")
+Kết quả: {
+  "found": true,
+  "results": [{
+    "question": "How to report inappropriate content?",
+    "answer": "Go to Safety > Report Incident.
+               Reviewed by Trust & Safety within 2 hours."
+  }]
+}</div>
+
+    <div class="label-row"><span class="label-tag" style="background:var(--node2)">Tool 2: get_parent_profile</span></div>
+    <div class="data-example">Gọi: get_parent_profile("P003")
+Kết quả: {
+  "name": "Le Van C",
+  "tier": "premium",        ← Khách VIP!
+  "tenure_months": 8,       ← Đã dùng 8 tháng
+  "churn_risk": "medium"    ← Có nguy cơ bỏ dịch vụ
+}</div>
+
+    <div class="label-row"><span class="label-tag" style="background:var(--node2)">Tool 3: check_escalation_rules</span></div>
+    <div class="data-example">Gọi: check_escalation_rules("safety", "high", "P003")
+Kết quả: {
+  "should_escalate": true,   ← CẦN người review!
+  "reasons": [
+    "All safety issues → human review",
+    "High risk level detected"
+  ]
+}</div>
+
+    <div class="key-insight">
+      <em>Tools là gì?</em> Giống nhân viên tra cứu hệ thống. Tool 1 tra FAQ, Tool 2 tra hồ sơ khách, Tool 3 check quy tắc. AI không tự bịa data — nó <em>lấy data thật</em> từ database.
+    </div>
+  </div>
+</div>
+
+<div class="arrow-label">FAQ + hồ sơ khách + quy tắc → chuyển sang bàn 3 →</div>
+
+<!-- STEP 3: DRAFT -->
+<div class="step">
+  <div class="rail">
+    <div class="dot" style="background:var(--node3)">3</div>
+    <div class="line" style="background:var(--node3)"></div>
+  </div>
+  <div class="step-content">
+    <div class="step-title" style="color:var(--node3)">DRAFT — Soạn câu trả lời</div>
+    <div class="step-vn">Bàn 3: AI viết thư trả lời, dùng MỌI thông tin đã thu thập</div>
+
+    <div class="what-happens">
+      <p>Giờ AI có đủ context: biết vấn đề gì (safety), khách là ai (premium, 8 tháng), FAQ nói gì. Nó viết câu trả lời.</p>
+    </div>
+
+    <div class="label-row">
+      <span class="label-tag" style="background:var(--node3)">Prompt (gộp tất cả context)</span>
+    </div>
+    <div class="data-example">"Soạn trả lời cho phụ huynh:
+- Loại: safety, mức: high
+- Khách: Le Van C, gói Premium, 8 tháng
+- FAQ: Báo cáo qua Safety > Report Incident,
+       team xử lý trong 2 giờ
+
+Hướng dẫn:
+- Ấm áp, chuyên nghiệp
+- Khách premium → nhắc 'valued membership'
+- High-risk → hứa chuyển chuyên gia xử lý"</div>
+
+    <div class="label-row">
+      <span class="label-tag" style="background:#16a34a">AI viết ra</span>
+    </div>
+    <div class="data-example" style="border-left:3px solid #16a34a">{
+  "response": "Dear Le Van C, we sincerely apologize
+    for this distressing experience. As a valued premium
+    member, your child's safety is our top priority.
+    We are escalating this to our safety specialist
+    team immediately for urgent review and action.",
+
+  "reasoning": "High-risk + premium user → acknowledge
+    urgency, promise escalation, personalize with name"
+}</div>
+
+    <div class="key-insight">
+      <em>Tại sao có "reasoning"?</em> AI giải thích TẠI SAO nó viết kiểu đó. Khi review, nếu reasoning sai → biết prompt cần sửa chỗ nào.
+    </div>
+  </div>
+</div>
+
+<div class="arrow-label">câu trả lời đã soạn → chuyển sang bàn 4 →</div>
+
+<!-- STEP 4: ROUTE -->
+<div class="step">
+  <div class="rail">
+    <div class="dot" style="background:var(--node4)">4</div>
+    <div class="line" style="background:var(--node4)"></div>
+  </div>
+  <div class="step-content">
+    <div class="step-title" style="color:var(--node4)">ROUTE — Quyết định đường đi</div>
+    <div class="step-vn">Bàn 4: Gửi luôn hay cần người duyệt trước?</div>
+
+    <div class="what-happens">
+      <p>Đây là ngã rẽ quan trọng nhất. <strong>Không dùng AI</strong> — dùng quy tắc cứng (business rules):</p>
+    </div>
+
+    <div class="data-example">if (category == "safety")     → PHẢI có người duyệt
+if (risk_level == "high")     → PHẢI có người duyệt
+if (premium + churn_risk)     → PHẢI có người duyệt
+else                          → gửi tự động
+
+Kết quả: should_escalate = true
+         → Đưa vào HÀNG CHỜ DUYỆT (HITL Queue)</div>
+
+    <div class="interview-q">
+      <strong>Interviewer: "Tại sao bước này không dùng AI?"</strong><br>
+      "Vì quy tắc routing cần 100% dự đoán được. Nếu dùng AI, cùng 1 ticket safety có thể lúc vào queue, lúc gửi thẳng — không chấp nhận được cho vấn đề an toàn trẻ em. Business rules = deterministic, auditable, không bao giờ sai."
+    </div>
+  </div>
+</div>
+
+<div class="arrow-label">quyết định: HITL Queue → chuyển sang bàn 5 →</div>
+
+<!-- STEP 5: EXECUTE -->
+<div class="step">
+  <div class="rail">
+    <div class="dot" style="background:var(--node5)">5</div>
+    <div class="line" style="background:var(--node5)"></div>
+  </div>
+  <div class="step-content">
+    <div class="step-title" style="color:var(--node5)">EXECUTE — Thực hiện</div>
+    <div class="step-vn">Bàn 5: Đưa vào hàng chờ → người duyệt quyết định</div>
+
+    <div class="what-happens">
+      <p>Ticket xuất hiện trong Dashboard. Người duyệt (reviewer) thấy:</p>
+    </div>
+
+    <div class="data-example">┌─────────────────────────────────────────────┐
+│ URGENT - Inappropriate content   HIGH RISK  │
+│                                             │
+│ Parent: "Con gái tôi 8 tuổi bị hiện..."    │
+│                                             │
+│ AI Draft: "Dear Le Van C, we sincerely..."  │
+│ AI Reasoning: "High-risk + premium user..." │
+│                                             │
+│  [✓ APPROVE]    [reason...]   [✗ REJECT]    │
+└─────────────────────────────────────────────┘
+
+Approve → gửi thư cho phụ huynh
+Reject  → ghi lý do → cải thiện prompt AI sau</div>
+  </div>
+</div>
+
+</div><!-- end .flow -->
+
+<!-- ══════════════════════════════════════════ -->
+<!-- SUMMARY -->
+<!-- ══════════════════════════════════════════ -->
+
+<div class="section-break">
+<h2>Tóm lại: 5 bàn = 5 bước</h2>
+</div>
+
+<table class="summary-table">
+<tr><th>Bàn</th><th>Làm gì</th><th>Ai làm</th><th>Tại sao cần</th></tr>
+<tr>
+  <td style="color:var(--node1);font-weight:700">1. Classify</td>
+  <td>Đọc ticket → xếp loại + mức nghiêm trọng</td>
+  <td>AI (LLM)</td>
+  <td>Để biết xử lý kiểu nào</td>
+</tr>
+<tr>
+  <td style="color:var(--node2);font-weight:700">2. Enrich</td>
+  <td>Tra FAQ + hồ sơ khách + quy tắc</td>
+  <td>Tools (code)</td>
+  <td>AI cần data thật, không tự bịa</td>
+</tr>
+<tr>
+  <td style="color:var(--node3);font-weight:700">3. Draft</td>
+  <td>Viết câu trả lời dựa trên context</td>
+  <td>AI (LLM)</td>
+  <td>Tạo bản nháp cho người duyệt</td>
+</tr>
+<tr>
+  <td style="color:var(--node4);font-weight:700">4. Route</td>
+  <td>Gửi luôn hay cần duyệt?</td>
+  <td>Business rules</td>
+  <td>High-risk phải có người kiểm</td>
+</tr>
+<tr>
+  <td style="color:var(--node5);font-weight:700">5. Execute</td>
+  <td>Gửi thư hoặc đưa vào hàng chờ</td>
+  <td>System</td>
+  <td>Hành động cuối cùng</td>
+</tr>
+</table>
+
+<div class="section-break">
+<h2>Trên Dashboard, ông thấy gì?</h2>
+</div>
+
+<p style="font-size:14px;margin-bottom:16px">Khi click vào tab <strong>Pipeline Trace</strong> và chạy 1 ticket, ông sẽ thấy đúng 5 khối như trên. Mỗi khối bấm mở ra xem:</p>
+
+<table class="summary-table">
+<tr><th>Mục</th><th>Nghĩa là gì</th></tr>
+<tr>
+  <td style="font-weight:700">Prompt Sent to LLM</td>
+  <td>= "Đề bài" ta gửi cho AI. Giống ông đưa brief cho nhân viên.</td>
+</tr>
+<tr>
+  <td style="font-weight:700">LLM Raw Response</td>
+  <td>= AI "trả bài". Text thô chưa xử lý. Màu xanh lá.</td>
+</tr>
+<tr>
+  <td style="font-weight:700">Parsed Output</td>
+  <td>= Hệ thống đọc text thô → lấy ra data có cấu trúc (JSON).</td>
+</tr>
+<tr>
+  <td style="font-weight:700">Tool Calls</td>
+  <td>= Các lần tra cứu database: tìm FAQ, xem hồ sơ khách, check rules.</td>
+</tr>
+<tr>
+  <td style="font-weight:700">Decision Logic</td>
+  <td>= Quy tắc if/else quyết định gửi thẳng hay cần người duyệt.</td>
+</tr>
+<tr>
+  <td style="font-weight:700">Latency (ms)</td>
+  <td>= Mỗi bước mất bao lâu (mili-giây). 1000ms = 1 giây.</td>
+</tr>
+<tr>
+  <td style="font-weight:700">Tokens</td>
+  <td>= "Đơn vị tính tiền" của AI. Prompt dài = nhiều tokens = tốn tiền hơn.</td>
+</tr>
+</table>
+
+<div class="section-break">
+<h2>Tại sao cần xem trace?</h2>
+</div>
+
+<div class="analogy">
+<strong>Ví dụ thực tế:</strong>
+Sáng thứ 2, ông thấy approval rate tụt từ 85% xuống 50%. Mở trace ra → thấy bước Classify đang phân loại complaint → general. Tại sao? DeepSeek vừa update model, output format thay đổi. Không có trace → ông không biết LỖI Ở ĐÂU. Có trace → 5 phút tìm ra, sửa prompt, done.
+</div>
+
+<div class="interview-q">
+<strong>Interviewer: "Bạn debug AI system thế nào?"</strong><br>
+"Khác với code truyền thống (đọc code là biết), AI non-deterministic — cùng input có thể cho khác output. Nên tôi log MỌI THỨ ở mỗi bước: prompt gửi đi, response nhận về, parse result, tool calls. Khi có incident, tôi mở trace → thấy chính xác bước nào sai, data nào bị lệch. Giống camera an ninh — không cần lúc bình thường, nhưng khi có sự cố thì không thể thiếu."
+</div>
+
+</div>
